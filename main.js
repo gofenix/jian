@@ -36,17 +36,17 @@ function sectionProcessor(contexts) {
     const gap = gapBefore(lines, info.lineStart);
     if (gap === null) return;
     contexts.set(el, ctx);
-    if (el.style.getPropertyValue("--jian-gap") === gap) return;
-    el.style.setProperty("--jian-gap", gap);
-    el.classList.add("jian-spaced");
+    if (el.style.getPropertyValue("--yubai-gap") === gap) return;
+    el.style.setProperty("--yubai-gap", gap);
+    el.classList.add("yubai-spaced");
   };
 }
 
-module.exports = class Jian extends Plugin {
+module.exports = class Yubai extends Plugin {
   async onload() {
     const saved = await this.loadData();
     this.width = widths.includes(saved?.width) ? saved.width : "standard";
-    this.addSettingTab(new JianSettings(this.app, this));
+    this.addSettingTab(new YubaiSettings(this.app, this));
     const contexts = new WeakMap();
     const process = sectionProcessor(contexts);
     this.registerMarkdownPostProcessor(process);
@@ -61,7 +61,7 @@ module.exports = class Jian extends Plugin {
         const edit = edits.get(view.file);
         if (!edit || seen.get(view) === edit) continue;
         seen.set(view, edit);
-        for (const el of view.containerEl.querySelectorAll(".jian-spaced")) {
+        for (const el of view.containerEl.querySelectorAll(".yubai-spaced")) {
           const ctx = contexts.get(el);
           if (ctx) process(el, ctx);
         }
@@ -97,24 +97,24 @@ module.exports = class Jian extends Plugin {
 
   applyWidth(doc) {
     for (const { body } of doc ? [doc] : this.docs()) {
-      body.classList.add("jian-enabled");
-      body.classList.toggle("jian-wide", this.width === "wide");
-      body.classList.toggle("jian-full", this.width === "full");
+      body.classList.add("yubai-enabled");
+      body.classList.toggle("yubai-wide", this.width === "wide");
+      body.classList.toggle("yubai-full", this.width === "full");
     }
   }
 
   onunload() {
     for (const doc of this.docs()) {
-      doc.body.classList.remove("jian-enabled", "jian-wide", "jian-full");
-      for (const el of doc.querySelectorAll(".jian-spaced")) {
-        el.style.removeProperty("--jian-gap");
-        el.classList.remove("jian-spaced");
+      doc.body.classList.remove("yubai-enabled", "yubai-wide", "yubai-full");
+      for (const el of doc.querySelectorAll(".yubai-spaced")) {
+        el.style.removeProperty("--yubai-gap");
+        el.classList.remove("yubai-spaced");
       }
     }
   }
 };
 
-class JianSettings extends PluginSettingTab {
+class YubaiSettings extends PluginSettingTab {
   constructor(app, plugin) {
     super(app, plugin);
     this.plugin = plugin;
@@ -125,7 +125,7 @@ class JianSettings extends PluginSettingTab {
     const labels = zh ? ["标准 · 820 px", "宽版 · 1080 px", "全宽"] : ["Standard · 820 px", "Wide · 1080 px", "Full width"];
     this.containerEl.empty();
     const row = new Setting(this.containerEl).setName(zh ? "正文宽度" : "Text width");
-    row.settingEl.classList.add("jian-width-setting");
+    row.settingEl.classList.add("yubai-width-setting");
     const bird = row.settingEl.createSvg("svg", { attr: {
       viewBox: "0 0 128 128", width: "32", height: "32", "aria-hidden": "true",
       "stroke-linecap": "round", "stroke-linejoin": "round"
