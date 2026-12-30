@@ -1,0 +1,113 @@
+/* Jian · 栖枝. Only the active note surfaces inherit our layout tokens. */
+body.jian-enabled {
+  --jian-width: 820px;
+  --jian-ink: #1f2329;
+  --jian-muted: #646a73;
+  --jian-link: #1456f0;
+  --jian-rule: #dee0e3;
+  --jian-soft: #f5f6f7;
+}
+
+body.jian-enabled.theme-dark {
+  --jian-ink: #e5e7eb;
+  --jian-muted: #a5abb5;
+  --jian-link: #82abff;
+  --jian-rule: #393d45;
+  --jian-soft: #272b32;
+}
+
+body.jian-enabled.is-mobile { --jian-handle: var(--size-4-6); }
+body.jian-enabled.jian-wide { --jian-width: 1080px; }
+body.jian-enabled.jian-full { --jian-width: 100%; }
+
+body.jian-enabled .workspace-leaf-content[data-type="markdown"] > .view-content {
+  & > :is(.markdown-reading-view, .markdown-source-view.is-live-preview) {
+    --file-line-width: var(--jian-width);
+    --line-height-normal: 1.75;
+    --inline-title-size: 2em;
+    --inline-title-weight: 600;
+    --inline-title-line-height: 1.4;
+    --h1-size: 1.625em;
+    --h2-size: 1.375em;
+    --h3-size: 1.125em;
+    --h1-weight: 600;
+    --h2-weight: 600;
+    --h3-weight: 600;
+    --list-indent: 24px;
+    --list-indent-editing: 24px;
+    --list-spacing: 0;
+    --list-marker-color: var(--jian-link);
+    --link-color: var(--jian-link);
+    --link-external-color: var(--jian-link);
+    --blockquote-border-thickness: 3px;
+    --blockquote-border-color: var(--jian-muted);
+    --blockquote-color: var(--jian-muted);
+    --table-border-color: var(--jian-rule);
+    --table-header-background: var(--jian-soft);
+    --table-border-width: 1px;
+    --code-background: var(--jian-soft);
+    --code-radius: 8px;
+  }
+
+  & > .markdown-reading-view > .markdown-preview-view > .markdown-preview-sizer,
+  & > .markdown-source-view.is-live-preview > .cm-editor > .cm-scroller > .cm-sizer {
+    max-width: var(--jian-width);
+    margin-inline: auto;
+    color: var(--jian-ink);
+    text-spacing-trim: trim-start;
+
+    & > .inline-title { color: var(--jian-ink); }
+    & > .el-p > p img,
+    & > .cm-contentContainer > .cm-content > .cm-line img { border-radius: 6px; }
+  }
+
+  /* Source-derived gaps belong to block wrappers. Keep the native margins
+     of blocks that do not have a reliable source location. */
+  & > .markdown-reading-view > .markdown-preview-view > .markdown-preview-sizer {
+    & > .jian-spaced { margin-block: var(--jian-gap) 0; }
+    & > .jian-spaced > :is(p,h1,h2,h3,h4,h5,h6,blockquote,pre,ul,ol,table,hr),
+    & > .jian-spaced.el-table > .table-wrapper > table { margin-block: 0; }
+    & > .el-ul > ul > li:not(.task-list-item) { margin-inline-start: var(--list-indent); }
+    & > .el-blockquote > blockquote { padding-inline-start: 14px; }
+    & > .el-pre > pre {
+      /* The source editor shows both fence lines. */
+      font-size: var(--code-size);
+      padding: 1.75em 16px;
+      border-radius: 8px;
+      & > code { font-size: inherit; }
+    }
+    & > .el-table {
+      /* Reserve the same space as the editor's table drag handles. */
+      padding-block: var(--jian-handle, var(--size-4-4));
+      overflow-x: auto;
+    }
+    & > .el-table > table, & > .el-table > .table-wrapper > table {
+      width: 100%;
+      & > :is(thead,tbody) > tr > :is(th,td) { padding: 10px 12px; }
+    }
+  }
+
+  & > .markdown-source-view.is-live-preview > .cm-editor > .cm-scroller > .cm-sizer > .cm-contentContainer > .cm-content {
+    & > .cm-line.HyperMD-header,
+    & > .HyperMD-header + .cm-line { padding-block-start: 0; }
+
+    /* Include the bullet and its trailing space in the first indent. */
+    & > .HyperMD-list-line { --list-padding-inline-start: calc(var(--list-indent-editing) - .6875em); }
+
+    & > .HyperMD-quote > .cm-formatting-quote-1 { padding-inline-start: var(--blockquote-border-thickness); }
+
+    /* Keep the same line box with or without the caret. */
+    & > .cm-line.HyperMD-empty-line { line-height: 1.75; }
+    & > .HyperMD-header + .cm-line.HyperMD-empty-line { line-height: 20px; }
+    & > .cm-line.HyperMD-empty-line:has(+ .HyperMD-header) { line-height: 24px; }
+    & > .cm-line.HyperMD-codeblock { padding-inline: 16px; }
+
+    /* Preserve the native table widget's drag handles and scroll container. */
+    & > .cm-table-widget {
+      & .table-wrapper, & table { width: 100%; }
+      & .table-cell-wrapper { padding: 10px 12px; }
+    }
+  }
+}
+
+.setting-item.jian-width-setting > .setting-item-info { align-self: center; }

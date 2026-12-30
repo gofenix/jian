@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128" stroke-linecap="round" stroke-linejoin="round">
+  <title>Jian · 栖枝</title>
+  <style>
+    .body { fill: #111212 }
+    .branch { stroke: #111212 }
+    .eye, .wing { fill: none; stroke: #fff }
+    @media (prefers-color-scheme: dark) {
+      .body { fill: #f4f4f4 }
+      .branch { stroke: #f4f4f4 }
+      .eye, .wing { stroke: #171819 }
+    }
+  </style>
+  <path class="body" d="M9 91Q6 89 10 86L35 66C43 58 41 31 67 28C84 26 95 37 96 49L111 55Q114 57 111 59L96 63C92 85 76 95 54 94L34 91L14 97Q9 99 9 91Z"/>
+  <path class="eye" stroke-width="6" d="M77 46v10"/>
+  <path class="wing" stroke-width="5" d="M43 72Q59 80 70 65"/>
+  <path class="branch" stroke-width="6" fill="none" d="M36 104H108"/>
+  <path class="star" fill="#00a497" transform="translate(103 22)" d="M0 -11Q2 -2 11 0Q2 2 0 11Q-2 2 -11 0Q-2 -2 0 -11Z"/>
+</svg>
