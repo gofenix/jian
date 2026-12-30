@@ -19,15 +19,22 @@ Jian aligns headings, lists, quotes, tables, and code blocks across both views. 
 
 <img src="assets/dark.en.png" width="1040" alt="A ferry timetable in dark mode with a three-column table and boarding instructions.">
 
-Choose a width in **Settings → Jian**. **Standard** (820 px) works well for prose. **Wide** (1080 px) gives tables more room. **Full width** uses the whole pane. All three shrink to fit a split view.
+Choose a width in **Settings → Jian Typography**. **Standard** (820 px) works well for prose. **Wide** (1080 px) gives tables more room. **Full width** uses the whole pane. All three shrink to fit a split view.
 
 ## Install
 
 Requires Obsidian 1.8.7 or later.
 
-1. Download [jian-0.1.0.zip](https://github.com/gofenix/jian/releases/download/0.1.0/jian-0.1.0.zip).
-2. Extract it into your vault’s `.obsidian/plugins/` folder. The plugin files should be in `.obsidian/plugins/jian/`.
-3. Reload Obsidian and enable **Jian** in **Settings → Community plugins**.
+1. Download [jian-typography-0.1.1.zip](https://github.com/gofenix/jian/releases/download/0.1.1/jian-typography-0.1.1.zip).
+2. Extract it into your vault’s `.obsidian/plugins/` folder. The plugin files should be in `.obsidian/plugins/jian-typography/`.
+3. Reload Obsidian and enable **Jian Typography** in **Settings → Community plugins**.
+
+<details>
+<summary>Upgrade from gofenix/jian 0.1.0</summary>
+
+Check `.obsidian/plugins/jian/manifest.json` first. Only disable and migrate the plugin if the author is `gofenix` and the version is `0.1.0`. Follow the [folder migration steps](https://github.com/gofenix/jian/releases/tag/0.1.1) to keep your settings. Leave other plugins untouched.
+
+</details>
 
 ## Notes
 

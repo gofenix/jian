@@ -19,15 +19,22 @@
 
 <img src="assets/dark.zh-CN.png" width="1040" alt="深色模式下的《渡轮时刻表》，上方是各港口的首末班时间，下方是乘船须知。">
 
-在 **设置 → Jian → 正文宽度** 里，写文章可以用 **标准**（820 px），表格多就选 **宽版**（1080 px）。选 **全宽** 会铺满当前窗格。分栏时，三种宽度都会自动收窄。
+在 **设置 → Jian Typography → 正文宽度** 里，写文章可以用 **标准**（820 px），表格多就选 **宽版**（1080 px）。选 **全宽** 会铺满当前窗格。分栏时，三种宽度都会自动收窄。
 
 ## 安装
 
 需要 Obsidian 1.8.7 或更高版本。
 
-1. 下载 [jian-0.1.0.zip](https://github.com/gofenix/jian/releases/download/0.1.0/jian-0.1.0.zip)。
-2. 解压到笔记库的 `.obsidian/plugins/` 目录，确认插件文件位于 `.obsidian/plugins/jian/`。
-3. 重新加载 Obsidian，在「设置 → 第三方插件」中启用 **Jian**。
+1. 下载 [jian-typography-0.1.1.zip](https://github.com/gofenix/jian/releases/download/0.1.1/jian-typography-0.1.1.zip)。
+2. 解压到笔记库的 `.obsidian/plugins/` 目录，确认插件文件位于 `.obsidian/plugins/jian-typography/`。
+3. 重新加载 Obsidian，在「设置 → 第三方插件」中启用 **Jian Typography**。
+
+<details>
+<summary>从 gofenix/jian 0.1.0 升级</summary>
+
+请先核对 `.obsidian/plugins/jian/manifest.json`。仅当作者为 `gofenix`、版本为 `0.1.0` 时，才停用旧版并按[升级说明](https://github.com/gofenix/jian/releases/tag/0.1.1)迁移文件夹。请勿改动其他作者的同名插件。
+
+</details>
 
 ## 使用说明
 

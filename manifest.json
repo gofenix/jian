@@ -1,7 +1,7 @@
 {
-  "id": "jian",
-  "name": "Jian",
-  "version": "0.1.0",
+  "id": "jian-typography",
+  "name": "Jian Typography",
+  "version": "0.1.1",
   "minAppVersion": "1.8.7",
   "description": "Keep blank lines visible and align typography across Live Preview and Reading view.",
   "author": "gofenix",
