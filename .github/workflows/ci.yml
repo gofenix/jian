@@ -1,0 +1,29 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+      - run: node --test
+      - name: Check plugin versions
+        run: |
+          node <<'NODE'
+          const assert = require("node:assert/strict");
+          const { version, minAppVersion } = require("./manifest.json");
+          const versions = require("./versions.json");
+          assert.match(version, /^\d+\.\d+\.\d+$/);
+          assert.match(minAppVersion, /^\d+\.\d+\.\d+$/);
+          assert.equal(versions[version], minAppVersion);
+          NODE

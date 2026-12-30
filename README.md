@@ -1,39 +1,45 @@
 <div align="center">
-  <img src="assets/jian.svg" width="112" alt="Jian">
-  <h1>间 · Jian</h1>
-  <p>Just Ink And Nuance</p>
+  <img src="assets/jian.svg" alt="Jian" width="136">
+  <h1>Jian</h1>
+  <p><em>Just Ink And Nuance</em></p>
+  <p><b>Keep the space you leave between paragraphs in Obsidian</b></p>
+  <p>English | <a href="README.zh-CN.md">中文</a> · <a href="#install">Install</a> · <a href="https://github.com/gofenix/jian/issues/new">Feedback</a></p>
+  <p><a href="https://github.com/gofenix/jian/releases/latest"><b>Download Jian from GitHub Releases</b></a></p>
 </div>
 
-Jian keeps the space you leave between paragraphs when you switch from Live Preview to Reading view in Obsidian. Press Enter five times between two sentences and you’ll see four blank lines in both views.
+Press Enter twice between two sentences in Live Preview and you get one blank line. Press it five times and you get four. Jian keeps those blank lines visible when you switch to Reading view, even if you edit the same note in a second pane.
 
-The plugin styles headings, lists, quotes, tables, code blocks and images in light and dark mode. It follows your text size and lets you set a maximum line width. Jian runs locally. It leaves your Markdown and keyboard shortcuts untouched.
+Jian styles headings, lists, quotes, tables, code blocks and images in light and dark mode. It follows your text size and runs locally without changing your Markdown or keyboard shortcuts.
 
-## Manual installation
+<img src="assets/split.png" width="1040" alt="A proposal with a gap between paragraphs on the left and a separate appendix with a table, code and diagram on the right.">
 
-1. In your vault, create `.obsidian/plugins/jian/`.
-2. Copy `manifest.json`, `main.js` and `styles.css` into the folder.
+*Two Chinese sample notes in Obsidian. The proposal is open in Live Preview on the left and its appendix in Reading view on the right.*
+
+<details>
+<summary>See the appendix in dark mode</summary>
+
+<img src="assets/dark.png" width="1040" alt="The appendix in Reading view with a table, JavaScript sample and diagram in dark mode.">
+
+</details>
+
+## Install
+
+Requires Obsidian 1.8.7 or later.
+
+1. Download `jian-0.1.0.zip` from [GitHub Releases](https://github.com/gofenix/jian/releases/latest).
+2. Extract it into your vault’s `.obsidian/plugins/` folder. The archive includes the `jian/` folder. You can also download `manifest.json`, `main.js` and `styles.css` individually and place them in `.obsidian/plugins/jian/`.
 3. Reload Obsidian and enable **Jian** in **Settings → Community plugins**.
-4. In **Settings → Jian**, choose **Standard** (820 px), **Wide** (1080 px) or **Full width**. Narrow panes fit the available space.
 
-Blank-line spacing applies between top-level blocks with known source positions. Nested content and embedded notes keep Obsidian’s own spacing. Single line breaks follow the app’s **Strict line breaks** setting. Other themes or plugins that change spacing can affect the result.
+In **Settings → Jian**, choose a text width of **Standard** (820 px), **Wide** (1080 px) or **Full width**. The text fits the pane when less space is available.
 
-## 中文
+## Scope
 
-间让你在编辑时留出的空白，在阅读时依然可见。比如，在两句话之间连续按五次回车，切到阅读视图后，仍能看到四行空白。
-
-标题、列表、引用、表格、代码块与图片的排版适配浅色和深色模式，正文字号跟随 Obsidian。插件在本地运行，保留原始 Markdown 和现有按键行为。
-
-### 手动安装
-
-1. 在笔记库中创建 `.obsidian/plugins/jian/` 文件夹。
-2. 把 `manifest.json`、`main.js` 和 `styles.css` 复制进去。
-3. 重新加载 Obsidian，在「设置 → 第三方插件」中启用 Jian。
-4. 在「设置 → Jian」选择正文宽度。标准为 820 px，宽版为 1080 px，也可以选全宽。窄窗口会自动适应可用空间。
-
-空行保留适用于能够定位到原文的顶层内容块。嵌套内容和嵌入笔记沿用 Obsidian 的间距。单次换行遵循「严格换行」设置。其他调整排版的主题或插件也会影响显示效果。
+Jian preserves blank lines between top-level blocks that Obsidian can match to the source. Nested content and embedded notes keep Obsidian’s spacing. A single Enter follows your **Strict line breaks** setting. Other themes or plugins that adjust spacing can affect the result.
 
 ## Development
 
-The three installation files run directly in Obsidian. Run `node --test` with Node.js 20 or later to check spacing and plugin lifecycle behavior.
+The three plugin files run directly in Obsidian. With Node.js 20 or later, run `node --test` to check spacing and plugin lifecycle behavior.
 
-[MIT License](LICENSE)
+## License
+
+[MIT](LICENSE)
