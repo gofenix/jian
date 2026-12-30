@@ -1,11 +1,11 @@
 <div align="center">
-  <img src="assets/yubai.svg" alt="余白 · Yubai" width="96">
-  <h1>余白 · Yubai</h1>
+  <img src="assets/qi.svg" alt="栖 · Qi" width="96">
+  <h1>栖 · Qi</h1>
   <p><b>让编辑与阅读排版一致的 Obsidian 插件</b></p>
   <p><a href="README.md">English</a> · 中文 · <a href="#安装">安装</a> · <a href="https://github.com/gofenix/jian/releases">版本记录</a> · <a href="https://github.com/gofenix/jian/issues/new">反馈</a></p>
 </div>
 
-故事跳到“二十年后”，你在两段之间留了四行空白。切到阅读视图，四行空白却缩成了普通的段间距。**余白（Yubai）会保留这四行空白。**
+故事跳到“二十年后”，你在两段之间留了四行空白。切到阅读视图，四行空白却缩成了普通的段间距。**栖（Qi）会保留这四行空白。**
 
 <img src="assets/hero.zh-CN.png" width="1040" alt="左右窗格都打开了《末班渡轮》，在「二十年后」小标题前都留出了四行空白。">
 
@@ -19,18 +19,18 @@
 
 <img src="assets/dark.zh-CN.png" width="1040" alt="深色模式下的《渡轮时刻表》，上方是各港口的首末班时间，下方是乘船须知。">
 
-在 **设置 → Yubai → 正文宽度** 里，写文章可以用 **标准**（820 px），表格多就选 **宽版**（1080 px）。选 **全宽** 会铺满当前窗格。分栏时，三种宽度都会自动收窄。
+在 **设置 → Qi → 正文宽度** 里，写文章可以用 **标准**（820 px），表格多就选 **宽版**（1080 px）。选 **全宽** 会铺满当前窗格。分栏时，三种宽度都会自动收窄。
 
 ## 安装
 
 需要 Obsidian 1.8.7 或更高版本。
 
-1. 下载 [yubai-0.1.2.zip](https://github.com/gofenix/jian/releases/download/0.1.2/yubai-0.1.2.zip)。
-2. 解压到笔记库的 `.obsidian/plugins/` 目录，确认插件文件位于 `.obsidian/plugins/yubai/`。
-3. 重新加载 Obsidian，在「设置 → 第三方插件」中启用 **Yubai**。
+1. 下载 [qi-0.1.3.zip](https://github.com/gofenix/jian/releases/download/0.1.3/qi-0.1.3.zip)。
+2. 解压到笔记库的 `.obsidian/plugins/` 目录，确认插件文件位于 `.obsidian/plugins/qi/`。
+3. 重新加载 Obsidian，在「设置 → 第三方插件」中启用 **Qi**。
 
 <details>
-<summary>从 Jian 0.1.0 或 Jian Typography 0.1.1 升级</summary>
+<summary>从 Jian、Jian Typography 或 Yubai 升级</summary>
 
 先查看旧目录里的 `manifest.json`。只有作者为 `gofenix`，且 ID 和版本同时符合下表时，才迁移对应的目录。
 
@@ -38,21 +38,22 @@
 | --- | --- | --- |
 | 0.1.0 | `jian` | `jian/` |
 | 0.1.1 | `jian-typography` | `jian-typography/` |
+| 0.1.2 | `yubai` | `yubai/` |
 
-1. 只停用核对过的旧版，不要改动其他作者的同名插件。如果已有 `yubai/` 目录，先核对内容，避免覆盖。
-2. 把对应的旧目录改名为 `yubai/`，只将新压缩包中的 `manifest.json`、`main.js` 和 `styles.css` 复制进去，保留 `data.json` 中的宽度设置。
-3. 重新加载 Obsidian，在「设置 → 第三方插件」中启用 **Yubai**。
+1. 只停用核对过的旧版，不要改动其他作者的同名插件。如果已有 `qi/` 目录，先核对内容，避免覆盖。
+2. 把对应的旧目录改名为 `qi/`，只将新压缩包中的 `manifest.json`、`main.js` 和 `styles.css` 复制进去，保留 `data.json` 中的宽度设置。
+3. 重新加载 Obsidian，在「设置 → 第三方插件」中启用 **Qi**。
 
 </details>
 
 ## 使用说明
 
-- 余白在本地运行，不联网，也不修改笔记。停用后恢复原来的排版。
+- 栖在本地运行，不联网，也不修改笔记。停用后恢复原来的排版。
 - 仅保留能定位到原文的顶层内容块之间的空行。单次换行遵循「严格换行」设置。
 - 主题和其他调整间距的插件可能影响显示效果。
 
 ---
 
-「余白」是纸上特意留空的地方。
+栖，鸟停在枝头。图标里的小鸟，停在一行文字上。英文名 Qi 取自 *Quiet Ink*。
 
 [MIT](LICENSE) · 开发环境 Node.js 20+，运行 `node --test` · 同作者的 Obsidian AI 写作插件 [Miao](https://github.com/gofenix/miao)

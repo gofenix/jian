@@ -1,28 +1,28 @@
-/* Yubai · 栖枝. Only the active note surfaces inherit our layout tokens. */
-body.yubai-enabled {
-  --yubai-width: 820px;
-  --yubai-ink: #1f2329;
-  --yubai-muted: #646a73;
-  --yubai-link: #1456f0;
-  --yubai-rule: #dee0e3;
-  --yubai-soft: #f5f6f7;
+/* Qi · 栖枝. Only the active note surfaces inherit our layout tokens. */
+body.qi-ink-enabled {
+  --qi-ink-width: 820px;
+  --qi-ink-text: #1f2329;
+  --qi-ink-muted: #646a73;
+  --qi-ink-link: #1456f0;
+  --qi-ink-rule: #dee0e3;
+  --qi-ink-soft: #f5f6f7;
 }
 
-body.yubai-enabled.theme-dark {
-  --yubai-ink: #e5e7eb;
-  --yubai-muted: #a5abb5;
-  --yubai-link: #82abff;
-  --yubai-rule: #393d45;
-  --yubai-soft: #272b32;
+body.qi-ink-enabled.theme-dark {
+  --qi-ink-text: #e5e7eb;
+  --qi-ink-muted: #a5abb5;
+  --qi-ink-link: #82abff;
+  --qi-ink-rule: #393d45;
+  --qi-ink-soft: #272b32;
 }
 
-body.yubai-enabled.is-mobile { --yubai-handle: var(--size-4-6); }
-body.yubai-enabled.yubai-wide { --yubai-width: 1080px; }
-body.yubai-enabled.yubai-full { --yubai-width: 100%; }
+body.qi-ink-enabled.is-mobile { --qi-ink-handle: var(--size-4-6); }
+body.qi-ink-enabled.qi-ink-wide { --qi-ink-width: 1080px; }
+body.qi-ink-enabled.qi-ink-full { --qi-ink-width: 100%; }
 
-body.yubai-enabled .workspace-leaf-content[data-type="markdown"] > .view-content {
+body.qi-ink-enabled .workspace-leaf-content[data-type="markdown"] > .view-content {
   & > :is(.markdown-reading-view, .markdown-source-view.is-live-preview) {
-    --file-line-width: var(--yubai-width);
+    --file-line-width: var(--qi-ink-width);
     --line-height-normal: 1.75;
     --inline-title-size: 2em;
     --inline-title-weight: 600;
@@ -36,27 +36,27 @@ body.yubai-enabled .workspace-leaf-content[data-type="markdown"] > .view-content
     --list-indent: 24px;
     --list-indent-editing: 24px;
     --list-spacing: 0;
-    --list-marker-color: var(--yubai-link);
-    --link-color: var(--yubai-link);
-    --link-external-color: var(--yubai-link);
+    --list-marker-color: var(--qi-ink-link);
+    --link-color: var(--qi-ink-link);
+    --link-external-color: var(--qi-ink-link);
     --blockquote-border-thickness: 3px;
-    --blockquote-border-color: var(--yubai-muted);
-    --blockquote-color: var(--yubai-muted);
-    --table-border-color: var(--yubai-rule);
-    --table-header-background: var(--yubai-soft);
+    --blockquote-border-color: var(--qi-ink-muted);
+    --blockquote-color: var(--qi-ink-muted);
+    --table-border-color: var(--qi-ink-rule);
+    --table-header-background: var(--qi-ink-soft);
     --table-border-width: 1px;
-    --code-background: var(--yubai-soft);
+    --code-background: var(--qi-ink-soft);
     --code-radius: 8px;
   }
 
   & > .markdown-reading-view > .markdown-preview-view > .markdown-preview-sizer,
   & > .markdown-source-view.is-live-preview > .cm-editor > .cm-scroller > .cm-sizer {
-    max-width: var(--yubai-width);
+    max-width: var(--qi-ink-width);
     margin-inline: auto;
-    color: var(--yubai-ink);
+    color: var(--qi-ink-text);
     text-spacing-trim: trim-start;
 
-    & > .inline-title { color: var(--yubai-ink); }
+    & > .inline-title { color: var(--qi-ink-text); }
     & > .el-p > p img,
     & > .cm-contentContainer > .cm-content > .cm-line img { border-radius: 6px; }
   }
@@ -64,9 +64,9 @@ body.yubai-enabled .workspace-leaf-content[data-type="markdown"] > .view-content
   /* Source-derived gaps belong to block wrappers. Keep the native margins
      of blocks that do not have a reliable source location. */
   & > .markdown-reading-view > .markdown-preview-view > .markdown-preview-sizer {
-    & > .yubai-spaced { margin-block: var(--yubai-gap) 0; }
-    & > .yubai-spaced > :is(p,h1,h2,h3,h4,h5,h6,blockquote,pre,ul,ol,table,hr),
-    & > .yubai-spaced.el-table > .table-wrapper > table { margin-block: 0; }
+    & > .qi-ink-spaced { margin-block: var(--qi-ink-gap) 0; }
+    & > .qi-ink-spaced > :is(p,h1,h2,h3,h4,h5,h6,blockquote,pre,ul,ol,table,hr),
+    & > .qi-ink-spaced.el-table > .table-wrapper > table { margin-block: 0; }
     & > .el-ul > ul > li:not(.task-list-item) { margin-inline-start: var(--list-indent); }
     & > .el-blockquote > blockquote { padding-inline-start: 14px; }
     & > .el-pre > pre {
@@ -78,7 +78,7 @@ body.yubai-enabled .workspace-leaf-content[data-type="markdown"] > .view-content
     }
     & > .el-table {
       /* Reserve the same space as the editor's table drag handles. */
-      padding-block: var(--yubai-handle, var(--size-4-4));
+      padding-block: var(--qi-ink-handle, var(--size-4-4));
       overflow-x: auto;
     }
     & > .el-table > table, & > .el-table > .table-wrapper > table {
@@ -110,4 +110,4 @@ body.yubai-enabled .workspace-leaf-content[data-type="markdown"] > .view-content
   }
 }
 
-.setting-item.yubai-width-setting > .setting-item-info { align-self: center; }
+.setting-item.qi-ink-width-setting > .setting-item-info { align-self: center; }

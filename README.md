@@ -1,11 +1,11 @@
 <div align="center">
-  <img src="assets/yubai.svg" alt="Yubai" width="96">
-  <h1>Yubai</h1>
+  <img src="assets/qi.svg" alt="Qi" width="96">
+  <h1>Qi</h1>
   <p><b>An Obsidian plugin for consistent typography across views</b></p>
   <p>English · <a href="README.zh-CN.md">中文</a> · <a href="#install">Install</a> · <a href="https://github.com/gofenix/jian/releases">Releases</a> · <a href="https://github.com/gofenix/jian/issues/new">Feedback</a></p>
 </div>
 
-Sometimes a scene ends with a few empty lines. In Obsidian, those lines usually collapse into a single paragraph break when you switch to Reading view. **Yubai keeps the pause you put there.**
+Sometimes a scene ends with a few empty lines. In Obsidian, those lines usually collapse into a single paragraph break when you switch to Reading view. **Qi keeps the pause you put there.**
 
 <img src="assets/hero.en.png" width="1040" alt="Both panes of The Last Ferry show the same four blank lines before the heading “Twenty years later”.">
 
@@ -15,22 +15,22 @@ Leave four blank lines before the next scene and all four stay visible. Delete t
 
 ## A layout that fits the note
 
-Yubai aligns headings, lists, quotes, tables, and code blocks across both views. It follows your font size and switches between light and dark with Obsidian.
+Qi aligns headings, lists, quotes, tables, and code blocks across both views. It follows your font size and switches between light and dark with Obsidian.
 
 <img src="assets/dark.en.png" width="1040" alt="A ferry timetable in dark mode with a three-column table and boarding instructions.">
 
-Choose a width in **Settings → Yubai**. **Standard** (820 px) works well for prose. **Wide** (1080 px) gives tables more room. **Full width** uses the whole pane. All three shrink to fit a split view.
+Choose a width in **Settings → Qi**. **Standard** (820 px) works well for prose. **Wide** (1080 px) gives tables more room. **Full width** uses the whole pane. All three shrink to fit a split view.
 
 ## Install
 
 Requires Obsidian 1.8.7 or later.
 
-1. Download [yubai-0.1.2.zip](https://github.com/gofenix/jian/releases/download/0.1.2/yubai-0.1.2.zip).
-2. Extract it into your vault’s `.obsidian/plugins/` folder. The plugin files should be in `.obsidian/plugins/yubai/`.
-3. Reload Obsidian and enable **Yubai** in **Settings → Community plugins**.
+1. Download [qi-0.1.3.zip](https://github.com/gofenix/jian/releases/download/0.1.3/qi-0.1.3.zip).
+2. Extract it into your vault’s `.obsidian/plugins/` folder. The plugin files should be in `.obsidian/plugins/qi/`.
+3. Reload Obsidian and enable **Qi** in **Settings → Community plugins**.
 
 <details>
-<summary>Upgrading from Jian 0.1.0 or Jian Typography 0.1.1</summary>
+<summary>Upgrading from Jian, Jian Typography or Yubai</summary>
 
 Check the old folder’s `manifest.json` before changing anything. The author must be `gofenix`, and both the ID and version must match one of these releases.
 
@@ -38,21 +38,22 @@ Check the old folder’s `manifest.json` before changing anything. The author mu
 | --- | --- | --- |
 | 0.1.0 | `jian` | `jian/` |
 | 0.1.1 | `jian-typography` | `jian-typography/` |
+| 0.1.2 | `yubai` | `yubai/` |
 
-1. Disable only the matching plugin. Leave other authors’ plugins untouched. If `yubai/` already exists, stop to check its contents before proceeding.
-2. Rename the matching folder to `yubai/`. Copy only `manifest.json`, `main.js` and `styles.css` from the new ZIP into that folder. Keep `data.json` to preserve your width setting.
-3. Reload Obsidian and enable **Yubai** in **Settings → Community plugins**.
+1. Disable only the matching plugin. Leave other authors’ plugins untouched. If `qi/` already exists, stop to check its contents before proceeding.
+2. Rename the matching folder to `qi/`. Copy only `manifest.json`, `main.js` and `styles.css` from the new ZIP into that folder. Keep `data.json` to preserve your width setting.
+3. Reload Obsidian and enable **Qi** in **Settings → Community plugins**.
 
 </details>
 
 ## Notes
 
-- Yubai runs locally without network requests or edits to your Markdown. Disable it to restore your previous layout.
+- Qi runs locally without network requests or edits to your Markdown. Disable it to restore your previous layout.
 - Blank lines are preserved between top-level blocks with known source positions. Single line breaks follow **Strict line breaks**.
 - Themes and other plugins that adjust spacing can affect the result.
 
 ---
 
-Yubai (余白) is the space left intentionally blank on a page.
+Qi (栖) means to perch. The little bird rests on a line of text. The initials stand for *Quiet Ink*.
 
 [MIT](LICENSE) · Development with Node.js 20+ and `node --test` · Also by gofenix — [Miao](https://github.com/gofenix/miao), an AI writing plugin for Obsidian.

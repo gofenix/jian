@@ -52,8 +52,8 @@ function gap(plugin, text, lineStart, { nested = false, known = true } = {}) {
   const el = {
     firstElementChild: { matches: () => known },
     closest: () => nested,
-    classList: { add: cls => assert.equal(cls, "yubai-spaced") },
-    style: { getPropertyValue() { return el.gap; }, setProperty(key, value) { assert.equal(key, "--yubai-gap"); el.gap = value; } }
+    classList: { add: cls => assert.equal(cls, "qi-ink-spaced") },
+    style: { getPropertyValue() { return el.gap; }, setProperty(key, value) { assert.equal(key, "--qi-ink-gap"); el.gap = value; } }
   };
   plugin.process(el, { getSectionInfo: () => text == null ? null : { text, lineStart } });
   return el.gap;
@@ -99,24 +99,24 @@ test("unknown, nested and missing sections keep host spacing", async () => {
 test("restore width, switch without stale classes, refresh open preview and unload", async () => {
   const { plugin, classes, view, doc } = await fixture({ saved: {width:"wide"} });
   assert.equal(view.rendered, true);
-  assert.deepEqual([...classes], ["yubai-enabled", "yubai-wide"]);
+  assert.deepEqual([...classes], ["qi-ink-enabled", "qi-ink-wide"]);
   plugin.width = "full";
   plugin.applyWidth();
-  assert.deepEqual([...classes], ["yubai-enabled", "yubai-full"]);
+  assert.deepEqual([...classes], ["qi-ink-enabled", "qi-ink-full"]);
   const removed = [];
   doc.querySelectorAll = () => [{
     style: {removeProperty: key => removed.push(key)},
     classList: {remove: key => removed.push(key)}
   }];
   plugin.onunload();
-  assert.deepEqual(removed, ["--yubai-gap", "yubai-spaced"]);
+  assert.deepEqual(removed, ["--qi-ink-gap", "qi-ink-spaced"]);
   assert.equal(classes.size, 0);
 });
 
 test("startup does not force a second render and corrupt data uses standard width", async () => {
   const { view, classes } = await fixture({ saved: {width:"oops"}, ready:false });
   assert.equal(view.rendered, undefined);
-  assert.deepEqual([...classes], ["yubai-enabled"]);
+  assert.deepEqual([...classes], ["qi-ink-enabled"]);
 });
 
 test("rendered sections refresh on returning to Reading and once per edited split", async () => {
