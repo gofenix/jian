@@ -1,45 +1,42 @@
 <div align="center">
-  <img src="assets/jian.svg" alt="Jian" width="136">
+  <img src="assets/jian.svg" alt="Jian" width="96">
   <h1>Jian</h1>
-  <p><em>Just Ink And Nuance</em></p>
-  <p><b>Keep the space you leave between paragraphs in Obsidian</b></p>
-  <p>English | <a href="README.zh-CN.md">中文</a> · <a href="#install">Install</a> · <a href="https://github.com/gofenix/jian/issues/new">Feedback</a></p>
-  <p><a href="https://github.com/gofenix/jian/releases/latest"><b>Download Jian from GitHub Releases</b></a></p>
+  <p><b>An Obsidian plugin for consistent typography across views</b></p>
+  <p>English · <a href="README.zh-CN.md">中文</a> · <a href="#install">Install</a> · <a href="https://github.com/gofenix/jian/releases">Releases</a> · <a href="https://github.com/gofenix/jian/issues/new">Feedback</a></p>
 </div>
 
-Press Enter twice between two sentences in Live Preview and you get one blank line. Press it five times and you get four. Jian keeps those blank lines visible when you switch to Reading view, even if you edit the same note in a second pane.
+Sometimes a scene ends with a few empty lines. In Obsidian, those lines usually collapse into a single paragraph break when you switch to Reading view. **Jian keeps the pause you put there.**
 
-Jian styles headings, lists, quotes, tables, code blocks and images in light and dark mode. It follows your text size and runs locally without changing your Markdown or keyboard shortcuts.
+<img src="assets/hero.en.png" width="1040" alt="Both panes of The Last Ferry show the same four blank lines before the heading “Twenty years later”.">
 
-<img src="assets/split.png" width="1040" alt="A proposal with a gap between paragraphs on the left and a separate appendix with a table, code and diagram on the right.">
+*Live Preview on the left, Reading view on the right. One note, open twice.*
 
-*Two Chinese sample notes in Obsidian. The proposal is open in Live Preview on the left and its appendix in Reading view on the right.*
+Leave four blank lines before the next scene and all four stay visible. Delete two in the editor and the reading pane follows. There’s no special syntax to learn and no HTML to clean up later.
 
-<details>
-<summary>See the appendix in dark mode</summary>
+## A layout that fits the note
 
-<img src="assets/dark.png" width="1040" alt="The appendix in Reading view with a table, JavaScript sample and diagram in dark mode.">
+Jian aligns headings, lists, quotes, tables, and code blocks across both views. It follows your font size and switches between light and dark with Obsidian.
 
-</details>
+<img src="assets/dark.en.png" width="1040" alt="A ferry timetable in dark mode with a three-column table and boarding instructions.">
+
+Choose a width in **Settings → Jian**. **Standard** (820 px) works well for prose. **Wide** (1080 px) gives tables more room. **Full width** uses the whole pane. All three shrink to fit a split view.
 
 ## Install
 
 Requires Obsidian 1.8.7 or later.
 
-1. Download `jian-0.1.0.zip` from [GitHub Releases](https://github.com/gofenix/jian/releases/latest).
-2. Extract it into your vault’s `.obsidian/plugins/` folder. The archive includes the `jian/` folder. You can also download `manifest.json`, `main.js` and `styles.css` individually and place them in `.obsidian/plugins/jian/`.
+1. Download [jian-0.1.0.zip](https://github.com/gofenix/jian/releases/download/0.1.0/jian-0.1.0.zip).
+2. Extract it into your vault’s `.obsidian/plugins/` folder. The plugin files should be in `.obsidian/plugins/jian/`.
 3. Reload Obsidian and enable **Jian** in **Settings → Community plugins**.
 
-In **Settings → Jian**, choose a text width of **Standard** (820 px), **Wide** (1080 px) or **Full width**. The text fits the pane when less space is available.
+## Notes
 
-## Scope
+- Jian runs locally without network requests or edits to your Markdown. Disable it to restore your previous layout.
+- Blank lines are preserved between top-level blocks with known source positions. Single line breaks follow **Strict line breaks**.
+- Themes and other plugins that adjust spacing can affect the result.
 
-Jian preserves blank lines between top-level blocks that Obsidian can match to the source. Nested content and embedded notes keep Obsidian’s spacing. A single Enter follows your **Strict line breaks** setting. Other themes or plugins that adjust spacing can affect the result.
+---
 
-## Development
+Jian (间) means the space between things. *Just Ink And Nuance.*
 
-The three plugin files run directly in Obsidian. With Node.js 20 or later, run `node --test` to check spacing and plugin lifecycle behavior.
-
-## License
-
-[MIT](LICENSE)
+[MIT](LICENSE) · Development with Node.js 20+ and `node --test` · Also by gofenix — [Miao](https://github.com/gofenix/miao), an AI writing plugin for Obsidian.

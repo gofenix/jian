@@ -1,45 +1,42 @@
 <div align="center">
-  <img src="assets/jian.svg" alt="间 · Jian" width="136">
+  <img src="assets/jian.svg" alt="间 · Jian" width="96">
   <h1>间 · Jian</h1>
-  <p><em>Just Ink And Nuance</em></p>
-  <p><b>在 Obsidian 里，写作时留出的空白，阅读时依然看得见</b></p>
-  <p><a href="README.md">English</a> | 中文 · <a href="#安装">安装</a> · <a href="https://github.com/gofenix/jian/issues/new">反馈与建议</a></p>
-  <p><a href="https://github.com/gofenix/jian/releases/latest"><b>从 GitHub Releases 下载 Jian</b></a></p>
+  <p><b>让编辑与阅读排版一致的 Obsidian 插件</b></p>
+  <p><a href="README.md">English</a> · 中文 · <a href="#安装">安装</a> · <a href="https://github.com/gofenix/jian/releases">版本记录</a> · <a href="https://github.com/gofenix/jian/issues/new">反馈</a></p>
 </div>
 
-在实时预览里，两句话之间按两次回车，空一行。按五次回车，空四行。启用间后，切到阅读视图，留出的空白依然在。把同一篇笔记左右分栏打开，一边增删空行，另一边的阅读视图也会跟着更新。
+故事跳到“二十年后”，你在两段之间留了四行空白。切到阅读视图，四行空白却缩成了普通的段间距。**有了间（Jian），这四行就能保留下来。**
 
-间为标题、列表、引用、表格、代码块和图片提供浅色与深色排版，正文字号跟随 Obsidian。插件只在本地运行，保留原始 Markdown 和现有按键行为。
+<img src="assets/hero.zh-CN.png" width="1040" alt="左右窗格都打开了《末班渡轮》，在「二十年后」小标题前都留出了四行空白。">
 
-<img src="assets/split.png" width="1040" alt="左侧的提案正文在段落间留出空白，右侧的附录展示表格、代码和示意图。">
+*同一篇笔记，左侧是实时预览，右侧是阅读视图。*
 
-*两篇中文示例笔记。左侧用实时预览编辑提案正文，右侧用阅读视图查看单独的附录。*
+在左边删掉两行，右边也会跟着收起两行。照常按回车就行，不用插入 `<br>`，也不用改写已有的笔记。
 
-<details>
-<summary>查看深色模式下的附录</summary>
+## 为笔记选择合适的宽度
 
-<img src="assets/dark.png" width="1040" alt="深色阅读视图中的附录，包含表格、JavaScript 示例和示意图。">
+标题、列表、引用、表格和代码块在两种视图里沿用同一套排版。字号跟随 Obsidian，深浅色也随主题切换。
 
-</details>
+<img src="assets/dark.zh-CN.png" width="1040" alt="深色模式下的《渡轮时刻表》，上方是各港口的首末班时间，下方是乘船须知。">
+
+在 **设置 → Jian → 正文宽度** 里，写文章可以用 **标准**（820 px），表格多就选 **宽版**（1080 px）。选 **全宽** 会铺满当前窗格。分栏时，三种宽度都会自动收窄。
 
 ## 安装
 
 需要 Obsidian 1.8.7 或更高版本。
 
-1. 从 [GitHub Releases](https://github.com/gofenix/jian/releases/latest) 下载 `jian-0.1.0.zip`。
-2. 解压到笔记库的 `.obsidian/plugins/` 目录。压缩包已包含 `jian/` 文件夹。也可以单独下载 `manifest.json`、`main.js` 和 `styles.css`，放入 `.obsidian/plugins/jian/`。
+1. 下载 [jian-0.1.0.zip](https://github.com/gofenix/jian/releases/download/0.1.0/jian-0.1.0.zip)。
+2. 解压到笔记库的 `.obsidian/plugins/` 目录，确认插件文件位于 `.obsidian/plugins/jian/`。
 3. 重新加载 Obsidian，在「设置 → 第三方插件」中启用 **Jian**。
 
-在「设置 → Jian」中选择正文宽度。标准为 820 px，宽版为 1080 px，也可以选全宽。窗口较窄时，正文会自动适应可用空间。
+## 使用说明
 
-## 适用范围
+- 间在本地运行，不联网，也不修改笔记。停用后恢复原来的排版。
+- 仅保留能定位到原文的顶层内容块之间的空行。单次换行遵循「严格换行」设置。
+- 主题和其他调整间距的插件可能影响显示效果。
 
-间会保留能定位到原文的顶层内容块之间的空行。嵌套内容和嵌入笔记沿用 Obsidian 的间距。单次回车的显示效果遵循「严格换行」设置。其他调整间距的主题或插件也可能影响显示效果。
+---
 
-## 开发
+「间」取字里行间的间。*Just Ink And Nuance.*
 
-三个插件文件可以直接在 Obsidian 中运行。使用 Node.js 20 或更高版本，执行 `node --test` 验证间距和插件生命周期。
-
-## 许可协议
-
-[MIT](LICENSE)
+[MIT](LICENSE) · 开发环境 Node.js 20+，运行 `node --test` · 同作者的 Obsidian AI 写作插件 [Miao](https://github.com/gofenix/miao)
