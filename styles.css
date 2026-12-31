@@ -84,6 +84,7 @@ body.qi-ink-enabled .workspace-leaf-content[data-type="markdown"] > .view-conten
     & > .el-table > table, & > .el-table > .table-wrapper > table {
       width: 100%;
       & > :is(thead,tbody) > tr > :is(th,td) { padding: 10px 12px; }
+      &.qi-ink-cols { width: auto; }
     }
   }
 
@@ -106,8 +107,39 @@ body.qi-ink-enabled .workspace-leaf-content[data-type="markdown"] > .view-conten
     & > .cm-table-widget {
       & .table-wrapper, & table { width: 100%; }
       & .table-cell-wrapper { padding: 10px 12px; }
+      & table.qi-ink-cols { width: auto; }
     }
   }
 }
 
 .setting-item.qi-ink-width-setting > .setting-item-info { align-self: center; }
+
+body.qi-ink-enabled .qi-ink-col-line {
+  position: fixed;
+  z-index: 4;
+  width: 8px;
+  margin-left: -4px;
+  cursor: col-resize;
+  background: transparent;
+  &::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 3px;
+    width: 2px;
+    background: var(--qi-ink-link);
+    pointer-events: none;
+  }
+}
+
+body.qi-ink-enabled.qi-ink-col-dragging,
+body.qi-ink-enabled.qi-ink-col-dragging * {
+  cursor: col-resize !important;
+  user-select: none !important;
+}
+
+body.qi-ink-enabled table.qi-ink-cols {
+  table-layout: fixed;
+  & > :is(thead,tbody) > tr > :is(th,td) { overflow: hidden; }
+}

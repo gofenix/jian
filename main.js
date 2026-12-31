@@ -2,6 +2,9 @@ const { Plugin, PluginSettingTab, Setting, MarkdownView, debounce, getLanguage }
 
 const widths = ["standard", "wide", "full"];
 const heading = /^ {0,3}#{1,6}(?:\s|$)/;
+const MIN_COL = 56;
+const EDGE = 4;
+const FIT_MAX = 480;
 
 // Obsidian may include leading blank lines in the current section.
 function gapBefore(lines, start) {
@@ -42,14 +45,160 @@ function sectionProcessor(contexts) {
   };
 }
 
+function clampCol(width) {
+  return Math.max(MIN_COL, Math.round(Number(width) || 0));
+}
+
+function visibleText(node) {
+  if (!node) return "";
+  if (node.nodeType === 3) return node.nodeValue || "";
+  if (node.nodeType != null && node.nodeType !== 1) return "";
+  if (node.matches?.(".table-col-drag-handle,.table-row-drag-handle")) return "";
+  if (node.hidden || node.style?.display === "none" || node.style?.visibility === "hidden") return "";
+  if (node.childNodes) return Array.from(node.childNodes, visibleText).join("");
+  return String(node.textContent || "");
+}
+
+function cellSig(cell) {
+  return visibleText(cell).replace(/[\u200b-\u200d\ufeff]/g, "").replace(/\s+/g, " ").trim();
+}
+
+function tableSig(table) {
+  const row = table.tHead?.rows?.[0] || table.rows?.[0];
+  if (!row) return "";
+  return Array.from(row.cells, cellSig).join("\x1f");
+}
+
+function tableVisible(table) {
+  return markdownTable(table) && (!table.getClientRects || table.getClientRects().length);
+}
+
+function matchTable(saved, info) {
+  if (!Array.isArray(saved) || !info) return null;
+  const usable = item => item && Array.isArray(item.widths);
+  // Same header text is common; nth+sig is the stable identity after inserts.
+  return saved.find(item => usable(item) && item.sig === info.sig && item.nth === info.nth)
+    || (info.line >= 0 && saved.find(item => usable(item) && item.sig === info.sig && item.line === info.line))
+    || null;
+}
+
+function snapshotCols(table) {
+  const row = table.rows?.[0];
+  if (!row) return [];
+  return Array.from(row.cells, cell => clampCol(cell.getBoundingClientRect().width));
+}
+
+function setCellWidth(cell, width) {
+  if (!cell) return;
+  cell.style.width = cell.style.minWidth = cell.style.maxWidth = width + "px";
+}
+
+function applyColWidths(table, widths) {
+  const first = table.rows?.[0];
+  if (!first || !widths.length) return;
+  const n = Math.min(first.cells.length, widths.length);
+  let sum = 0;
+  table.classList.add("qi-ink-cols");
+  table.style.tableLayout = "fixed";
+  for (let i = 0; i < n; i++) {
+    const width = clampCol(widths[i]);
+    sum += width;
+    setCellWidth(first.cells[i], width);
+  }
+  table.style.width = sum + "px";
+}
+
+function setColWidth(table, index, width, widths) {
+  widths[index] = clampCol(width);
+  setCellWidth(table.rows[0].cells[index], widths[index]);
+  table.style.width = widths.reduce((sum, item) => sum + item, 0) + "px";
+}
+
+function clearColWidths(table) {
+  const first = table?.rows?.[0];
+  if (!first) return;
+  table.classList.remove("qi-ink-cols");
+  table.style.tableLayout = "";
+  table.style.width = "";
+  for (const cell of first.cells) cell.style.width = cell.style.minWidth = cell.style.maxWidth = "";
+}
+
+function tableClip(table) {
+  return table.closest(".table-wrapper,.el-table,.cm-table-widget") || table.parentElement || table;
+}
+
+function clipRect(table) {
+  const nodes = [table, tableClip(table), table.closest(".markdown-preview-view,.cm-scroller")].filter(Boolean);
+  return nodes.map(node => node.getBoundingClientRect()).reduce((clip, box) => ({
+    top: Math.max(clip.top, box.top),
+    bottom: Math.min(clip.bottom, box.bottom),
+    left: Math.max(clip.left, box.left),
+    right: Math.min(clip.right, box.right)
+  }));
+}
+
+function edgeCellAt(cell, x) {
+  if (!cell) return null;
+  if (Math.abs(x - cell.getBoundingClientRect().right) <= EDGE) return cell;
+  const prev = cell.previousElementSibling;
+  if (prev && Math.abs(x - prev.getBoundingClientRect().right) <= EDGE) return prev;
+  return null;
+}
+
+function touchesTable(node) {
+  if (!node) return false;
+  if (node.nodeType === 1) return node.matches?.("table,.cm-table-widget,.el-table") || !!node.querySelector?.("table");
+  return !!node.parentElement?.closest?.("table,.cm-table-widget,.el-table");
+}
+
+function fitCap(table) {
+  const pane = table.parentElement?.clientWidth || table.closest?.(".cm-table-widget,.el-table,.table-wrapper")?.clientWidth;
+  return Math.min(FIT_MAX, Math.max(240, pane || FIT_MAX));
+}
+
+function measureCol(doc, table, index) {
+  let max = MIN_COL;
+  for (const row of table.rows) {
+    const cell = row.cells[index];
+    if (!cell || !doc.body?.appendChild) continue;
+    // Clone only the visible label. A live header clone can make Live Preview
+    // keep a hidden wrapper and duplicate the header text.
+    const wrap = [...(cell.querySelectorAll?.(".table-cell-wrapper") || [])].find(el => el.style?.display !== "none");
+    const clone = doc.createElement("div");
+    const style = doc.defaultView?.getComputedStyle?.(cell);
+    clone.style.cssText = "position:absolute;left:-9999px;top:0;visibility:hidden;white-space:nowrap;width:auto;max-width:none;min-width:0;";
+    if (style) {
+      clone.style.font = style.font;
+      clone.style.padding = style.padding;
+      clone.style.boxSizing = "border-box";
+    }
+    clone.textContent = cellSig(wrap || cell);
+    doc.body.appendChild(clone);
+    max = Math.max(max, clone.getBoundingClientRect().width);
+    clone.remove();
+  }
+  return clampCol(Math.min(max, fitCap(table)));
+}
+
+function markdownTable(table) {
+  if (!table?.closest) return false;
+  if (table.closest(".markdown-embed,pre,code,.callout,blockquote")) return false;
+  return !!table.closest(".cm-table-widget, .markdown-preview-view, .el-table");
+}
+
 module.exports = class Qi extends Plugin {
   async onload() {
     const saved = await this.loadData();
     this.width = widths.includes(saved?.width) ? saved.width : "standard";
+    this.tables = saved?.tables && typeof saved.tables === "object" && !Array.isArray(saved.tables) ? saved.tables : {};
     this.addSettingTab(new QiSettings(this.app, this));
     const contexts = new WeakMap();
     const process = sectionProcessor(contexts);
-    this.registerMarkdownPostProcessor(process);
+    this.tableCtx = new WeakMap();
+    this.registerMarkdownPostProcessor((el, ctx) => {
+      process(el, ctx);
+      this.notePreviewTable(el, ctx);
+    });
     const workspace = this.app.workspace;
     // Whitespace-only edits can reuse the same rendered blocks. Recheck
     // their current source positions once when returning to Reading view.
@@ -68,15 +217,34 @@ module.exports = class Qi extends Plugin {
       }
     };
     const refreshSplit = debounce(refresh, 200, true);
-    this.register(() => refreshSplit.cancel());
+    const scanTables = debounce(() => this.scanOpenTables(), 40, true);
+    this.scanTablesSoon = scanTables;
+    this.register(() => { refreshSplit.cancel(); scanTables.cancel(); });
     this.registerEvent(workspace.on("editor-change", (_, info) => {
       if (!info.file) return;
       edits.set(info.file, {});
       refreshSplit();
+      if (this.tables[info.file.path]?.length) scanTables();
     }));
-    this.registerEvent(workspace.on("layout-change", refresh));
-    this.registerEvent(workspace.on("window-open", (_, win) => this.applyWidth(win.document)));
+    this.registerEvent(workspace.on("layout-change", () => { refresh(); this.bindDocs(); this.watchViews(); scanTables(); }));
+    this.registerEvent(workspace.on("file-open", scanTables));
+    this.registerEvent(workspace.on("active-leaf-change", scanTables));
+    this.registerEvent(workspace.on("window-open", (_, win) => {
+      this.applyWidth(win.document);
+      this.bindDoc(win.document);
+    }));
+    if (this.app.vault?.on) {
+      this.registerEvent(this.app.vault.on("rename", (file, oldPath) => this.renameTables(file, oldPath)));
+      this.registerEvent(this.app.vault.on("delete", file => this.deleteTables(file)));
+    }
+    this.hover = null;
+    this.drag = null;
+    this.boundDocs = new WeakSet();
+    this.tableWatch = new Map();
     this.applyWidth();
+    this.bindDocs();
+    this.watchViews();
+    scanTables();
     // At startup Obsidian renders notes after plugin registration. Only
     // reprocess existing previews when the plugin is enabled mid-session.
     if (workspace.layoutReady) {
@@ -87,6 +255,10 @@ module.exports = class Qi extends Plugin {
         }
       }
     }
+  }
+
+  persist() {
+    return this.saveData({ width: this.width, tables: this.tables });
   }
 
   docs() {
@@ -103,16 +275,339 @@ module.exports = class Qi extends Plugin {
     }
   }
 
+  notePreviewTable(el, ctx) {
+    const table = el.matches?.("table") ? el : el.querySelector?.("table");
+    if (!table || !markdownTable(table)) return;
+    const info = ctx.getSectionInfo(el);
+    if (!info) return;
+    this.tableCtx.set(table, { ctx, el, line: info.lineStart, path: ctx.sourcePath });
+    this.applySaved(table);
+  }
+
+  renameTables(file, oldPath) {
+    if (!file?.path || !oldPath || oldPath === file.path) return;
+    const next = {};
+    let changed = false;
+    for (const [path, value] of Object.entries(this.tables)) {
+      if (path === oldPath) {
+        next[file.path] = value;
+        changed = true;
+      } else if (path.startsWith(oldPath + "/")) {
+        next[file.path + path.slice(oldPath.length)] = value;
+        changed = true;
+      } else next[path] = value;
+    }
+    if (!changed) return;
+    this.tables = next;
+    this.persist();
+  }
+
+  deleteTables(file) {
+    if (!file?.path) return;
+    let changed = false;
+    for (const path of Object.keys(this.tables)) {
+      if (path === file.path || path.startsWith(file.path + "/")) {
+        delete this.tables[path];
+        changed = true;
+      }
+    }
+    if (changed) this.persist();
+  }
+
+  bindDocs() {
+    for (const doc of this.docs()) this.bindDoc(doc);
+  }
+
+  bindDoc(doc) {
+    if (!doc?.addEventListener || this.boundDocs.has(doc) || doc.body?.classList?.contains?.("is-mobile")) return;
+    this.boundDocs.add(doc);
+    const move = ev => this.onTablePointer(ev);
+    const down = ev => this.onTableDown(ev);
+    const up = ev => this.onTableUp(ev);
+    const dbl = ev => this.onTableDblClick(ev);
+    const key = ev => { if (ev.key === "Escape") this.cancelDrag(); };
+    const hide = () => { if (!this.drag?.moved) this.hideLine(doc); };
+    const blur = () => { this.cancelDrag(); this.hideLine(doc); };
+    doc.addEventListener("mousemove", move, true);
+    doc.addEventListener("mousedown", down, true);
+    doc.addEventListener("mouseup", up, true);
+    doc.addEventListener("dblclick", dbl, true);
+    doc.addEventListener("keydown", key, true);
+    doc.addEventListener("scroll", hide, true);
+    doc.defaultView?.addEventListener("blur", blur);
+    this.register(() => {
+      doc.removeEventListener("mousemove", move, true);
+      doc.removeEventListener("mousedown", down, true);
+      doc.removeEventListener("mouseup", up, true);
+      doc.removeEventListener("dblclick", dbl, true);
+      doc.removeEventListener("keydown", key, true);
+      doc.removeEventListener("scroll", hide, true);
+      doc.defaultView?.removeEventListener("blur", blur);
+      this.hideLine(doc);
+    });
+  }
+
+  desktopDoc(doc) {
+    return doc && !doc.body?.classList?.contains?.("is-mobile");
+  }
+
+  viewFor(node) {
+    if (!node) return null;
+    for (const { view } of this.app.workspace.getLeavesOfType("markdown")) {
+      if (view?.containerEl?.contains?.(node)) return view;
+    }
+    return null;
+  }
+
+  identify(table) {
+    const view = this.viewFor(table);
+    const file = view?.file;
+    if (!file?.path) return null;
+    const preview = this.tableCtx.get(table);
+    let line = preview?.line;
+    if (!Number.isInteger(line) && view.editor?.cm && view.getMode?.() !== "preview") {
+      try {
+        const widget = table.closest(".cm-table-widget") || table;
+        const pos = view.editor.cm.posAtDOM(widget);
+        line = view.editor.offsetToPos(pos).line;
+      } catch {}
+    }
+    const sections = this.app.metadataCache?.getFileCache?.(file)?.sections?.filter(section => section.type === "table") || [];
+    const section = Number.isInteger(line)
+      ? sections.find(item => line >= item.position.start.line && line <= item.position.end.line) || sections.find(item => item.position.start.line === line)
+      : null;
+    if (section) line = section.position.start.line;
+    const sig = tableSig(table);
+    const siblings = [...(view.containerEl.querySelectorAll?.("table") || [])].filter(tableVisible);
+    const nth = siblings.filter(item => tableSig(item) === sig).indexOf(table);
+    return { path: file.path, line: Number.isInteger(line) ? line : -1, sig, nth: Math.max(0, nth), cols: table.rows[0]?.cells.length || 0 };
+  }
+
+  watchViews() {
+    if (typeof MutationObserver !== "function") return;
+    const seen = new Set();
+    for (const { view } of this.app.workspace.getLeavesOfType("markdown")) {
+      if (!(view instanceof MarkdownView) || !view.containerEl) continue;
+      seen.add(view);
+      if (this.tableWatch.has(view)) continue;
+      const obs = new MutationObserver(records => {
+        if (!this.tables[view.file?.path]?.length) return;
+        if (records.some(record => touchesTable(record.target) || [...record.addedNodes, ...record.removedNodes].some(touchesTable))) {
+          this.scanTablesSoon();
+        }
+      });
+      obs.observe(view.containerEl, { childList: true, subtree: true });
+      this.tableWatch.set(view, obs);
+    }
+    for (const [view, obs] of this.tableWatch) {
+      if (seen.has(view)) continue;
+      obs.disconnect();
+      this.tableWatch.delete(view);
+    }
+  }
+
+  scanOpenTables() {
+    for (const { view } of this.app.workspace.getLeavesOfType("markdown")) {
+      if (!(view instanceof MarkdownView) || !view.containerEl?.querySelectorAll) continue;
+      if (!this.tables[view.file?.path]?.length) continue;
+      for (const table of view.containerEl.querySelectorAll("table")) {
+        if (!table.getClientRects || table.getClientRects().length) this.applySaved(table);
+      }
+    }
+  }
+
+  applySaved(table) {
+    if (this.drag?.table === table) return;
+    if (!table?.rows?.[0] || !markdownTable(table)) return;
+    const info = this.identify(table);
+    if (!info) return;
+    const saved = matchTable(this.tables[info.path], info);
+    if (!saved) return;
+    const widths = snapshotCols(table);
+    for (let i = 0; i < Math.min(widths.length, saved.widths.length); i++) widths[i] = clampCol(saved.widths[i]);
+    applyColWidths(table, widths);
+  }
+
+  remember(table, widths) {
+    const info = this.identify(table);
+    if (!info) return;
+    const list = Array.isArray(this.tables[info.path]) ? this.tables[info.path].slice() : [];
+    const entry = { line: info.line, sig: info.sig, nth: info.nth, widths: widths.map(clampCol) };
+    const index = list.findIndex(item => item.sig === info.sig && item.nth === info.nth);
+    const at = index >= 0 ? index : (info.line >= 0 ? list.findIndex(item => item.sig === info.sig && item.line === info.line) : -1);
+    if (at >= 0) list[at] = entry;
+    else list.push(entry);
+    this.tables[info.path] = list;
+    this.persist();
+    this.watchViews();
+  }
+
+  lineEl(doc) {
+    let line = doc.querySelector?.(".qi-ink-col-line");
+    if (line) return line;
+    if (!doc.body?.appendChild || !doc.createElement) return null;
+    line = doc.createElement("div");
+    line.className = "qi-ink-col-line";
+    doc.body.appendChild(line);
+    return line;
+  }
+
+  hideLine(doc) {
+    const line = doc?.querySelector?.(".qi-ink-col-line");
+    if (line) line.hidden = true;
+    this.hover = this.drag ? this.hover : null;
+  }
+
+  showLine(doc, cell) {
+    const table = cell.closest("table");
+    const line = this.lineEl(doc);
+    if (!table || !line) return;
+    const edge = cell.getBoundingClientRect();
+    const clip = clipRect(table);
+    const top = clip.top;
+    const bottom = clip.bottom;
+    if (bottom - top < 2 || edge.right < clip.left || edge.right > clip.right) {
+      this.hideLine(doc);
+      return;
+    }
+    line.hidden = false;
+    line.style.left = edge.right + "px";
+    line.style.top = top + "px";
+    line.style.height = (bottom - top) + "px";
+    this.hover = { cell, table, index: cell.cellIndex, doc };
+  }
+
+  edgeCell(ev) {
+    const doc = ev.view?.document || ev.target?.ownerDocument || document;
+    const line = doc.querySelector?.(".qi-ink-col-line");
+    if (line && !line.hidden && (ev.target === line || line.contains?.(ev.target))) return this.hover?.cell || this.drag?.cell;
+    if (ev.target?.closest?.(".table-col-drag-handle,.table-row-drag-handle")) return null;
+    const hit = ev.target?.closest?.("th,td");
+    if (!markdownTable(hit?.closest("table"))) return null;
+    return edgeCellAt(hit, ev.clientX);
+  }
+
+  scheduleDrag(x) {
+    const drag = this.drag;
+    if (!drag) return;
+    drag.x = x;
+    if (drag.raf) return;
+    const raf = drag.doc.defaultView?.requestAnimationFrame?.bind(drag.doc.defaultView) || (fn => fn());
+    drag.raf = raf(() => {
+      if (this.drag !== drag) return;
+      drag.raf = 0;
+      this.dragTo(drag.x);
+    });
+  }
+
+  onTablePointer(ev) {
+    if (this.drag) {
+      if (!this.drag.moved && Math.abs(ev.clientX - this.drag.startX) < 2) return;
+      if (!this.drag.moved) this.beginDrag();
+      this.scheduleDrag(ev.clientX);
+      return;
+    }
+    const doc = ev.target?.ownerDocument || document;
+    if (!this.desktopDoc(doc) || ev.buttons) {
+      if (!this.drag) this.hideLine(doc);
+      return;
+    }
+    const cell = this.edgeCell(ev);
+    if (cell) this.showLine(doc, cell);
+    else this.hideLine(doc);
+  }
+
+  onTableDown(ev) {
+    if (ev.button) return;
+    const cell = this.edgeCell(ev);
+    if (!cell) return;
+    const table = cell.closest("table");
+    ev.preventDefault();
+    ev.stopPropagation();
+    const widths = snapshotCols(table);
+    this.drag = {
+      table, cell, index: cell.cellIndex, startX: ev.clientX, moved: false, raf: 0,
+      wasLocked: table.classList.contains("qi-ink-cols"),
+      start: widths.slice(), widths: widths.slice(), doc: cell.ownerDocument
+    };
+    this.showLine(cell.ownerDocument, cell);
+  }
+
+  beginDrag() {
+    const drag = this.drag;
+    if (!drag || drag.moved) return;
+    drag.moved = true;
+    if (!drag.wasLocked) applyColWidths(drag.table, drag.widths);
+    drag.doc.body.classList.add("qi-ink-col-dragging");
+  }
+
+  dragTo(x) {
+    const drag = this.drag;
+    if (!drag) return;
+    if (!drag.moved) this.beginDrag();
+    setColWidth(drag.table, drag.index, drag.start[drag.index] + (x - drag.startX), drag.widths);
+    this.showLine(drag.doc, drag.cell);
+  }
+
+  onTableUp(ev) {
+    if (!this.drag) return;
+    const drag = this.drag;
+    if (drag.raf) {
+      drag.doc.defaultView?.cancelAnimationFrame?.(drag.raf);
+      drag.raf = 0;
+    }
+    const x = Number.isFinite(ev?.clientX) ? ev.clientX : drag.x;
+    if (Number.isFinite(x) && (drag.moved || Math.abs(x - drag.startX) >= 2)) this.dragTo(x);
+    this.drag = null;
+    drag.doc.body.classList.remove("qi-ink-col-dragging");
+    if (!drag.moved) return;
+    this.remember(drag.table, drag.widths);
+    this.showLine(drag.doc, drag.cell);
+  }
+
+  cancelDrag() {
+    if (!this.drag) return;
+    const drag = this.drag;
+    this.drag = null;
+    if (drag.raf) drag.doc.defaultView?.cancelAnimationFrame?.(drag.raf);
+    if (drag.moved) {
+      if (drag.wasLocked) applyColWidths(drag.table, drag.start);
+      else clearColWidths(drag.table);
+    }
+    drag.doc.body.classList.remove("qi-ink-col-dragging");
+    this.hideLine(drag.doc);
+  }
+
+  onTableDblClick(ev) {
+    const cell = this.edgeCell(ev);
+    if (!cell) return;
+    ev.preventDefault();
+    ev.stopPropagation();
+    const table = cell.closest("table");
+    const widths = snapshotCols(table);
+    widths[cell.cellIndex] = measureCol(cell.ownerDocument, table, cell.cellIndex);
+    applyColWidths(table, widths);
+    this.remember(table, widths);
+    this.showLine(cell.ownerDocument, cell);
+  }
+
   onunload() {
+    this.cancelDrag();
+    for (const obs of this.tableWatch?.values() || []) obs.disconnect();
+    this.tableWatch?.clear();
     for (const doc of this.docs()) {
-      doc.body.classList.remove("qi-ink-enabled", "qi-ink-wide", "qi-ink-full");
+      doc.body.classList.remove("qi-ink-enabled", "qi-ink-wide", "qi-ink-full", "qi-ink-col-dragging");
       for (const el of doc.querySelectorAll(".qi-ink-spaced")) {
         el.style.removeProperty("--qi-ink-gap");
         el.classList.remove("qi-ink-spaced");
       }
+      for (const table of doc.querySelectorAll("table.qi-ink-cols")) clearColWidths(table);
+      for (const line of doc.querySelectorAll(".qi-ink-col-line")) line.remove?.();
     }
   }
 };
+
+Object.assign(module.exports, { clampCol, matchTable, tableSig, MIN_COL });
 
 class QiSettings extends PluginSettingTab {
   constructor(app, plugin) {
@@ -141,7 +636,7 @@ class QiSettings extends PluginSettingTab {
       dropdown.setValue(this.plugin.width).onChange(async width => {
         this.plugin.width = width;
         this.plugin.applyWidth();
-        await this.plugin.saveData({ width });
+        await this.plugin.persist();
       });
     });
   }

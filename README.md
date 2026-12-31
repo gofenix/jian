@@ -21,11 +21,17 @@ Qi aligns headings, lists, quotes, tables, and code blocks across both views. It
 
 Choose a width in **Settings → Qi**. **Standard** (820 px) works well for prose. **Wide** (1080 px) gives tables more room. **Full width** uses the whole pane. All three shrink to fit a split view.
 
+## Resize a table column
+
+On desktop, hover over the right edge of a column in Live Preview or Reading view. Drag the blue line to resize that column, or double-click it to fit the contents. The other columns keep their widths. If the table outgrows the pane, scroll sideways.
+
+Qi remembers the widths for each table in each note. It saves them in the plugin’s data without changing your Markdown.
+
 ## Install
 
 Requires Obsidian 1.8.7 or later.
 
-1. Download [qi-0.1.3.zip](https://github.com/gofenix/jian/releases/download/0.1.3/qi-0.1.3.zip).
+1. Download [qi-0.1.4.zip](https://github.com/gofenix/jian/releases/download/0.1.4/qi-0.1.4.zip).
 2. Extract it into your vault’s `.obsidian/plugins/` folder. The plugin files should be in `.obsidian/plugins/qi/`.
 3. Reload Obsidian and enable **Qi** in **Settings → Community plugins**.
 

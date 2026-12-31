@@ -20,7 +20,14 @@ async function fixture({ saved, ready = true } = {}) {
     querySelectorAll: () => []
   };
   const events = {};
-  const on = (name, fn) => { events[name] = fn; };
+  const pending = [];
+  const cleanups = [];
+  const on = (name, fn) => {
+    const list = events[name + "All"] ||= [];
+    list.push(fn);
+    events[name] = (...args) => list.forEach(handler => handler(...args));
+  };
+  events.flush = () => { while (pending.length) pending.shift()(); };
   const view = new View();
   const ctx = {
     document: doc, module: {},
@@ -29,8 +36,11 @@ async function fixture({ saved, ready = true } = {}) {
       return {
         Plugin: class {}, PluginSettingTab: class {}, MarkdownView: View,
         debounce(fn) {
-          const debounced = () => { events.flush = fn; };
-          debounced.cancel = () => { delete events.flush; };
+          const debounced = () => { if (!pending.includes(fn)) pending.push(fn); };
+          debounced.cancel = () => {
+            const index = pending.indexOf(fn);
+            if (index >= 0) pending.splice(index, 1);
+          };
           return debounced;
         }
       };
@@ -38,14 +48,16 @@ async function fixture({ saved, ready = true } = {}) {
   };
   vm.runInNewContext(source, ctx);
   const plugin = new ctx.module.exports();
+  const savedOut = [];
   Object.assign(plugin, {
     loadData: async () => saved,
+    saveData: async data => { savedOut.push(data); },
     app: { workspace: { iterateAllLeaves() {}, on, layoutReady: ready, getLeavesOfType: () => [{view}] } },
-    addSettingTab() {}, registerEvent() {}, register(fn) { events.cleanup = fn; },
+    addSettingTab() {}, registerEvent() {}, register(fn) { cleanups.push(fn); events.cleanup = () => cleanups.forEach(item => item()); },
     registerMarkdownPostProcessor(fn) { this.process = fn; }
   });
   await plugin.onload();
-  return { plugin, classes, view, doc, events };
+  return { plugin, classes, view, doc, events, savedOut, Qi: ctx.module.exports };
 }
 
 function gap(plugin, text, lineStart, { nested = false, known = true } = {}) {
@@ -164,5 +176,126 @@ test("rendered sections refresh on returning to Reading and once per edited spli
   assert.equal(second.gap, "1.75em");
   assert.equal(reads, 6);
   events.cleanup();
-  assert.equal(events.flush, undefined);
+  const after = reads;
+  events.flush();
+  assert.equal(reads, after);
+});
+
+test("column widths clamp, match moved tables, and keep the width setting", async () => {
+  const saved = {
+    width: "wide",
+    tables: { "a.md": [{ line: 2, sig: "项目\x1f说明", nth: 0, widths: [120, 80] }] }
+  };
+  const { plugin, Qi, savedOut } = await fixture({ saved });
+  assert.equal(plugin.width, "wide");
+  assert.equal(Qi.clampCol(12), 56);
+  assert.equal(Qi.clampCol(90.4), 90);
+  assert.deepEqual([...Qi.matchTable(saved.tables["a.md"], { line: 2, sig: "项目\x1f说明", nth: 0 }).widths], [120, 80]);
+  assert.deepEqual([...Qi.matchTable(saved.tables["a.md"], { line: 8, sig: "项目\x1f说明", nth: 0 }).widths], [120, 80]);
+  const twins = [{ line: 10, sig: "A\x1fB", nth: 1, widths: [200, 90] }];
+  assert.equal(Qi.matchTable(twins, { line: 2, sig: "A\x1fB", nth: 0 }), null);
+  assert.deepEqual([...Qi.matchTable(twins, { line: 10, sig: "A\x1fB", nth: 1 }).widths], [200, 90]);
+  assert.equal(Qi.matchTable(twins, { line: -1, sig: "Z", nth: 0 }), null);
+  assert.equal(Qi.matchTable([{ line: 4, sig: "A", nth: 0, widths: [80] }], { line: 4, sig: "B", nth: 1 }), null);
+  const live = {
+    tHead: { rows: [{ cells: [
+      { textContent: "项目", childNodes: [{ nodeType: 1, style: {}, childNodes: [{ nodeType: 3, nodeValue: "项目" }] }] },
+      { textContent: "说明说明", childNodes: [
+        { nodeType: 1, style: { display: "none" }, childNodes: [{ nodeType: 3, nodeValue: "说明" }] },
+        { nodeType: 1, style: {}, childNodes: [{ nodeType: 3, nodeValue: "说明" }] }
+      ] }
+    ] }] }
+  };
+  const read = { tHead: { rows: [{ cells: [{ textContent: "项目" }, { textContent: "说明" }] }] } };
+  assert.equal(Qi.tableSig(live), Qi.tableSig(read));
+  assert.equal(Qi.tableSig(live), "项目\x1f说明");
+  plugin.width = "full";
+  await plugin.persist();
+  assert.equal(JSON.stringify(savedOut.at(-1)), JSON.stringify({ width: "full", tables: saved.tables }));
+});
+
+test("rename and delete keep table memory with the note", async () => {
+  const { plugin } = await fixture({
+    saved: { width: "standard", tables: { "notes/a.md": [{ line: 1, sig: "A", nth: 0, widths: [90] }], "notes/b.md": [] } }
+  });
+  plugin.renameTables({ path: "notes/c.md" }, "notes/a.md");
+  assert.equal(plugin.tables["notes/a.md"], undefined);
+  assert.deepEqual([...plugin.tables["notes/c.md"][0].widths], [90]);
+  plugin.renameTables({ path: "archive" }, "notes");
+  assert.deepEqual([...plugin.tables["archive/c.md"][0].widths], [90]);
+  plugin.deleteTables({ path: "archive" });
+  assert.equal(JSON.stringify(plugin.tables), "{}");
+});
+
+test("resize, cancel, autofit memory and unload restore tables", async () => {
+  const { plugin, doc } = await fixture({ saved: { width: "standard" } });
+  const cells = [80, 100].map((width, index) => ({
+    textContent: index ? "说明" : "项目",
+    cellIndex: index,
+    style: {},
+    ownerDocument: doc,
+    previousElementSibling: index ? null : null,
+    getBoundingClientRect: () => ({ width, right: 40 + index * 100 + width, top: 10, bottom: 34, height: 24, left: 40 + index * 100 }),
+    closest(sel) { return sel.includes("table") ? table : cellHost; }
+  }));
+  const table = {
+    tHead: { rows: [{ cells }] },
+    rows: [{ cells }],
+    classList: { add(cls) { this.cls = cls; }, remove() { this.cls = ""; }, contains(cls) { return this.cls === cls; } },
+    style: {},
+    parentElement: { clientWidth: 400 },
+    getBoundingClientRect: () => ({ top: 10, bottom: 58, height: 48, width: 180, left: 40, right: 220 }),
+    closest: sel => sel.includes("cm-table-widget") || sel.includes("markdown-preview-view") || sel.includes("el-table") || sel.includes("table-wrapper") || sel.includes("cm-scroller") ? table : null
+  };
+  const cellHost = { contains: () => false };
+  cells.forEach((cell, index) => {
+    cell.previousElementSibling = cells[index - 1] || null;
+    cell.closest = sel => sel === "th,td" ? cell : table.closest(sel) || (sel.includes("table") ? table : null);
+  });
+  const view = plugin.app.workspace.getLeavesOfType()[0].view;
+  view.file = { path: "Width.md" };
+  view.containerEl = {
+    contains: node => node === table || cells.includes(node),
+    querySelectorAll: () => [table]
+  };
+  plugin.tableCtx.set(table, { line: 3 });
+  plugin.app.metadataCache = { getFileCache: () => ({ sections: [{ type: "table", position: { start: { line: 3 }, end: { line: 6 } } }] }) };
+
+  const start = [80, 100];
+  plugin.drag = { table, cell: cells[0], index: 0, startX: 120, moved: false, wasLocked: false, start: start.slice(), widths: start.slice(), doc };
+  plugin.onTableUp();
+  assert.equal(table.classList.contains("qi-ink-cols"), false);
+  assert.equal(cells[0].style.width, undefined);
+
+  plugin.drag = { table, cell: cells[0], index: 0, startX: 120, moved: false, wasLocked: false, start: start.slice(), widths: start.slice(), doc };
+  plugin.dragTo(200);
+  assert.equal(cells[0].style.width, "160px");
+  assert.equal(cells[1].style.width, "100px");
+  plugin.cancelDrag();
+  assert.equal(table.classList.contains("qi-ink-cols"), false);
+  assert.equal(cells[0].style.width, "");
+
+  const frames = [];
+  doc.defaultView = {
+    requestAnimationFrame(fn) { frames.push(fn); return frames.length; },
+    cancelAnimationFrame(id) { frames[id - 1] = null; }
+  };
+  plugin.drag = { table, cell: cells[0], index: 0, startX: 120, moved: false, wasLocked: false, start: start.slice(), widths: start.slice(), doc, raf: 0 };
+  plugin.scheduleDrag(200);
+  assert.equal(cells[0].style.width, "");
+  plugin.onTableUp({ clientX: 200 });
+  assert.equal(cells[0].style.width, "160px");
+  assert.equal(cells[1].style.width, "100px");
+  frames.filter(Boolean).forEach(fn => fn());
+  assert.equal(cells[0].style.width, "160px");
+
+  plugin.remember(table, [140, 100]);
+  plugin.tables["Width.md"][0].line = 9;
+  plugin.applySaved(table);
+  assert.equal(cells[0].style.width, "140px");
+
+  doc.querySelectorAll = sel => sel === "table.qi-ink-cols" ? [table] : sel === ".qi-ink-col-line" ? [{ remove() { this.gone = true; } }] : [];
+  plugin.onunload();
+  assert.equal(table.style.width, "");
+  assert.equal(cells[0].style.width, "");
 });
