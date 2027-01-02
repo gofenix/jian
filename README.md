@@ -39,7 +39,7 @@ In **Settings → Community plugins → Browse**, search for **Qi** or open [Qi 
 <details>
 <summary>Manual install</summary>
 
-1. Download [qi-0.1.4.zip](https://github.com/gofenix/jian/releases/download/0.1.4/qi-0.1.4.zip).
+1. Download [qi-0.1.5.zip](https://github.com/gofenix/jian/releases/download/0.1.5/qi-0.1.5.zip).
 2. Unzip it and make sure `main.js`, `manifest.json` and `styles.css` sit directly in your vault’s `.obsidian/plugins/qi/` folder.
 3. Reload Obsidian and enable **Qi** in **Settings → Community plugins**.
 

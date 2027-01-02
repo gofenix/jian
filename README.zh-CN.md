@@ -39,7 +39,7 @@
 <details>
 <summary>手动安装</summary>
 
-1. 下载 [qi-0.1.4.zip](https://github.com/gofenix/jian/releases/download/0.1.4/qi-0.1.4.zip)。
+1. 下载 [qi-0.1.5.zip](https://github.com/gofenix/jian/releases/download/0.1.5/qi-0.1.5.zip)。
 2. 解压后，确认 `main.js`、`manifest.json` 和 `styles.css` 直接位于笔记库的 `.obsidian/plugins/qi/` 目录下。
 3. 重新加载 Obsidian，在「设置 → 第三方插件」中启用 **Qi**。
 
