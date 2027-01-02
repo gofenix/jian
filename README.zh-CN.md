@@ -2,6 +2,7 @@
   <img src="assets/qi.svg" alt="栖 · Qi" width="96">
   <h1>栖 · Qi</h1>
   <p><b>让编辑与阅读排版一致的 Obsidian 插件</b></p>
+  <p><a href="https://community.obsidian.md/plugins/qi"><b>从 Obsidian 社区插件商店安装 Qi</b></a></p>
   <p><a href="README.md">English</a> · 中文 · <a href="#安装">安装</a> · <a href="https://github.com/gofenix/jian/releases">版本记录</a> · <a href="https://github.com/gofenix/jian/issues/new">反馈</a></p>
 </div>
 
@@ -31,9 +32,18 @@
 
 需要 Obsidian 1.8.7 或更高版本。
 
+### 社区插件商店（推荐）
+
+在「设置 → 第三方插件 → 浏览」中搜索 **Qi**，或打开 [Qi 的商店页面](https://community.obsidian.md/plugins/qi)。点击「安装」，然后启用插件。
+
+<details>
+<summary>手动安装</summary>
+
 1. 下载 [qi-0.1.4.zip](https://github.com/gofenix/jian/releases/download/0.1.4/qi-0.1.4.zip)。
-2. 解压到笔记库的 `.obsidian/plugins/` 目录，确认插件文件位于 `.obsidian/plugins/qi/`。
+2. 解压后，确认 `main.js`、`manifest.json` 和 `styles.css` 直接位于笔记库的 `.obsidian/plugins/qi/` 目录下。
 3. 重新加载 Obsidian，在「设置 → 第三方插件」中启用 **Qi**。
+
+</details>
 
 <details>
 <summary>从 Jian、Jian Typography 或 Yubai 升级</summary>

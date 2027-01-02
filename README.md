@@ -2,6 +2,7 @@
   <img src="assets/qi.svg" alt="Qi" width="96">
   <h1>Qi</h1>
   <p><b>An Obsidian plugin for consistent typography across views</b></p>
+  <p><a href="https://community.obsidian.md/plugins/qi"><b>Install Qi from Obsidian Community Plugins</b></a></p>
   <p>English · <a href="README.zh-CN.md">中文</a> · <a href="#install">Install</a> · <a href="https://github.com/gofenix/jian/releases">Releases</a> · <a href="https://github.com/gofenix/jian/issues/new">Feedback</a></p>
 </div>
 
@@ -31,9 +32,18 @@ Qi remembers the widths for each table in each note. It saves them in the plugin
 
 Requires Obsidian 1.8.7 or later.
 
+### Community plugins (recommended)
+
+In **Settings → Community plugins → Browse**, search for **Qi** or open [Qi in the community store](https://community.obsidian.md/plugins/qi). Select **Install**, then **Enable**.
+
+<details>
+<summary>Manual install</summary>
+
 1. Download [qi-0.1.4.zip](https://github.com/gofenix/jian/releases/download/0.1.4/qi-0.1.4.zip).
-2. Extract it into your vault’s `.obsidian/plugins/` folder. The plugin files should be in `.obsidian/plugins/qi/`.
+2. Unzip it and make sure `main.js`, `manifest.json` and `styles.css` sit directly in your vault’s `.obsidian/plugins/qi/` folder.
 3. Reload Obsidian and enable **Qi** in **Settings → Community plugins**.
+
+</details>
 
 <details>
 <summary>Upgrading from Jian, Jian Typography or Yubai</summary>

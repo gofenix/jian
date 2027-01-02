@@ -227,16 +227,14 @@ test("rename and delete keep table memory with the note", async () => {
   assert.equal(JSON.stringify(plugin.tables), "{}");
 });
 
-test("resize, cancel, autofit memory and unload restore tables", async () => {
+async function tableFixture() {
   const { plugin, doc } = await fixture({ saved: { width: "standard" } });
   const cells = [80, 100].map((width, index) => ({
     textContent: index ? "说明" : "项目",
     cellIndex: index,
     style: {},
     ownerDocument: doc,
-    previousElementSibling: index ? null : null,
-    getBoundingClientRect: () => ({ width, right: 40 + index * 100 + width, top: 10, bottom: 34, height: 24, left: 40 + index * 100 }),
-    closest(sel) { return sel.includes("table") ? table : cellHost; }
+    getBoundingClientRect: () => ({ width, right: 40 + index * 100 + width, top: 10, bottom: 34, height: 24, left: 40 + index * 100 })
   }));
   const table = {
     tHead: { rows: [{ cells }] },
@@ -247,10 +245,9 @@ test("resize, cancel, autofit memory and unload restore tables", async () => {
     getBoundingClientRect: () => ({ top: 10, bottom: 58, height: 48, width: 180, left: 40, right: 220 }),
     closest: sel => sel.includes("cm-table-widget") || sel.includes("markdown-preview-view") || sel.includes("el-table") || sel.includes("table-wrapper") || sel.includes("cm-scroller") ? table : null
   };
-  const cellHost = { contains: () => false };
   cells.forEach((cell, index) => {
     cell.previousElementSibling = cells[index - 1] || null;
-    cell.closest = sel => sel === "th,td" ? cell : table.closest(sel) || (sel.includes("table") ? table : null);
+    cell.closest = sel => sel === "th,td" ? cell : sel === "table" ? table : table.closest(sel);
   });
   const view = plugin.app.workspace.getLeavesOfType()[0].view;
   view.file = { path: "Width.md" };
@@ -261,6 +258,93 @@ test("resize, cancel, autofit memory and unload restore tables", async () => {
   plugin.tableCtx.set(table, { line: 3 });
   plugin.app.metadataCache = { getFileCache: () => ({ sections: [{ type: "table", position: { start: { line: 3 }, end: { line: 6 } } }] }) };
 
+  return { plugin, doc, view, table, cells };
+}
+
+test("double-click fits the widest visible label with one measuring node", async () => {
+  const { plugin, doc, table, cells } = await tableFixture();
+  const body = { querySelectorAll: () => [
+    { style: { display: "none" }, textContent: "hidden duplicate" },
+    { style: {}, textContent: "longest" }
+  ] };
+  table.rows.push({ cells: [body] }, { cells: [] }, { cells: [{ textContent: "end" }] });
+  const measured = [];
+  let created = 0, mounted = 0, removed = 0;
+  doc.defaultView = { getComputedStyle: cell => cell === cells[0]
+    ? { font: "bold 18px serif", padding: "8px" }
+    : { font: "14px serif", padding: "4px" } };
+  doc.createElement = tag => {
+    assert.equal(tag, "div");
+    created++;
+    return {
+      style: {},
+      getBoundingClientRect() {
+        measured.push([this.textContent, this.style.font, this.style.padding]);
+        return { width: this.textContent.length * 20 + 2 * parseInt(this.style.padding) };
+      },
+      remove() { removed++; }
+    };
+  };
+  doc.body.appendChild = () => { mounted++; };
+  // The resize guide is already visible when the user double-clicks.
+  doc.querySelector = () => ({ style: {} });
+  const click = () => plugin.onTableDblClick({
+    target: cells[0], clientX: 120, preventDefault() {}, stopPropagation() {}
+  });
+  click();
+  assert.deepEqual([created, mounted, removed], [1, 1, 1]);
+  assert.deepEqual(measured, [
+    ["项目", "bold 18px serif", "8px"],
+    ["longest", "14px serif", "4px"],
+    ["end", "14px serif", "4px"]
+  ]);
+  assert.deepEqual(cells.map(cell => cell.style.width), ["148px", "100px"]);
+  table.rows.push({ cells: [{ textContent: "x".repeat(50) }] });
+  click();
+  assert.equal(cells[0].style.width, "400px");
+  doc.defaultView.getComputedStyle = () => { throw new Error("measurement failed"); };
+  assert.throws(click, /measurement failed/);
+  assert.deepEqual([created, mounted, removed], [3, 3, 3]);
+});
+
+test("renaming a header replaces only the saved widths at its line", async () => {
+  const { plugin, table, cells } = await tableFixture();
+  const other = { line: 20, sig: "Other", nth: 0, widths: [90] };
+  plugin.remember(table, [80, 100]);
+  plugin.tables["Width.md"].push(other);
+  for (const label of ["名称", "标题"]) {
+    cells[0].textContent = label;
+    plugin.remember(table, [140, 110]);
+    const list = plugin.tables["Width.md"];
+    assert.equal(list.length, 2);
+    assert.equal(list[0].sig, label + "\x1f说明");
+    assert.deepEqual([...list[0].widths], [140, 110]);
+    assert.equal(list[1], other);
+  }
+});
+
+test("a reused line preserves a moved table, even when virtualized", async () => {
+  for (const state of ["visible", "virtualized", "uncached"]) {
+    const { plugin, view, table, cells } = await tableFixture();
+    plugin.remember(table, [80, 100]);
+    const original = plugin.tables["Width.md"][0];
+    const moved = { closest: table.closest, rows: [{ cells: cells.map(cell => ({ textContent: cell.textContent })) }] };
+    cells[0].textContent = "新表";
+    view.containerEl.querySelectorAll = () => state === "visible" ? [table, moved] : [table];
+    if (state === "uncached") delete plugin.app.metadataCache;
+    else {
+      plugin.app.metadataCache.getFileCache = () => ({
+        sections: [3, 20].map(line => ({ type: "table", position: { start: { line }, end: { line: line + 3 } } }))
+      });
+    }
+    plugin.remember(table, [150, 110]);
+    assert.equal(plugin.tables["Width.md"].length, 2);
+    assert.equal(plugin.tables["Width.md"][0], original);
+  }
+});
+
+test("resize, cancel, autofit memory and unload restore tables", async () => {
+  const { plugin, doc, table, cells } = await tableFixture();
   const start = [80, 100];
   plugin.drag = { table, cell: cells[0], index: 0, startX: 120, moved: false, wasLocked: false, start: start.slice(), widths: start.slice(), doc };
   plugin.onTableUp();

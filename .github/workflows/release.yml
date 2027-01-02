@@ -1,0 +1,120 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "[0-9]+.[0-9]+.[0-9]+"
+      - "[0-9]+.[0-9]+.[0-9]+-*"
+
+permissions:
+  contents: read
+
+# Serialize different tags too, so two versions cannot race to become latest.
+concurrency:
+  group: qi-release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    if: ${{ !github.event.deleted }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    env:
+      TAG: ${{ github.ref_name }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+
+      - name: Validate release metadata
+        run: |
+          node <<'NODE'
+          const assert = require("node:assert/strict");
+          const manifest = require("./manifest.json");
+          const versions = require("./versions.json");
+          const tag = process.env.TAG;
+          assert.match(tag, /^\d+\.\d+\.\d+(?:-[\w.-]+)?$/);
+          assert.equal(manifest.id, "qi");
+          assert.equal(manifest.version, tag);
+          assert.match(manifest.minAppVersion, /^\d+\.\d+\.\d+$/);
+          assert.equal(versions[tag], manifest.minAppVersion);
+          NODE
+
+      - run: node --test
+
+      - name: Package and verify release files
+        run: |
+          set -euo pipefail
+          files=(main.js manifest.json styles.css)
+          archive="qi-${TAG}.zip"
+          zip -q -j "$archive" "${files[@]}"
+          for file in "${files[@]}" "$archive"; do
+            test -s "$file"
+          done
+          diff -u <(printf '%s\n' "${files[@]}") <(unzip -Z1 "$archive")
+
+      - name: Generate artifact attestations
+        uses: actions/attest@v4
+        with:
+          subject-path: |
+            main.js
+            manifest.json
+            styles.css
+            qi-${{ github.ref_name }}.zip
+
+      - name: Publish stable release or stage prerelease
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          title="Qi $TAG"
+          files=(main.js manifest.json styles.css "qi-${TAG}.zip")
+          names=$(jq -cn --args '$ARGS.positional | sort' "${files[@]}")
+          prerelease=false
+          if [[ "$TAG" == *-* ]]; then prerelease=true; fi
+
+          # Include drafts and fail closed on API errors or ambiguous matches.
+          list_releases() {
+            gh api --paginate 'repos/{owner}/{repo}/releases?per_page=100' | jq -es 'add'
+          }
+          check_draft() {
+            jq -e --arg tag "$TAG" --arg title "$title" --argjson pre "$prerelease" --argjson names "$names" '
+              [.[] | select(.tag_name == $tag)] | select(length == 1) | .[0]
+              | select(.draft and .author.login == "github-actions[bot]"
+                and .name == $title and .prerelease == $pre
+                and ([.assets[].name] - $names == []))
+            '
+          }
+          releases=$(list_releases)
+          existing=$(jq -c --arg tag "$TAG" '[.[] | select(.tag_name == $tag)]' <<< "$releases")
+          if [[ "$existing" == '[]' ]]; then
+            gh release create "$TAG" --verify-tag --draft --prerelease="$prerelease" \
+              --title "$title" --generate-notes "${files[@]}"
+          elif jq -e 'any(.[]; .draft == false)' <<< "$existing" >/dev/null; then
+            echo "$TAG is already published. Leaving its assets untouched."
+            exit 0
+          elif check_draft <<< "$releases" >/dev/null; then
+            gh release upload "$TAG" "${files[@]}" --clobber
+          else
+            echo "::error::Unexpected draft for $TAG. Review it before retrying."
+            exit 1
+          fi
+
+          releases=$(list_releases)
+          check_draft <<< "$releases" | jq -e --argjson names "$names" '
+            (.assets | map(.name) | sort) == $names and all(.assets[]; .state == "uploaded" and .size > 0)
+          ' >/dev/null
+          if [[ "$prerelease" == false ]]; then
+            latest=$(jq -r --arg tag "$TAG" '
+              def version: split(".") | map(tonumber);
+              all(.[] | select(.draft == false and .prerelease == false)
+                | .tag_name | select(test("^[0-9]+[.][0-9]+[.][0-9]+$")); version < ($tag | version))
+            ' <<< "$releases")
+            gh release edit "$TAG" --verify-tag --draft=false --latest="$latest"
+          fi

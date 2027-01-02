@@ -158,24 +158,25 @@ function fitCap(table) {
 
 function measureCol(doc, table, index) {
   let max = MIN_COL;
-  for (const row of table.rows) {
-    const cell = row.cells[index];
-    if (!cell || !doc.body?.appendChild) continue;
-    // Clone only the visible label. A live header clone can make Live Preview
-    // keep a hidden wrapper and duplicate the header text.
-    const wrap = [...(cell.querySelectorAll?.(".table-cell-wrapper") || [])].find(el => el.style?.display !== "none");
-    const clone = doc.createElement("div");
-    const style = doc.defaultView?.getComputedStyle?.(cell);
-    clone.style.cssText = "position:absolute;left:-9999px;top:0;visibility:hidden;white-space:nowrap;width:auto;max-width:none;min-width:0;";
-    if (style) {
-      clone.style.font = style.font;
-      clone.style.padding = style.padding;
-      clone.style.boxSizing = "border-box";
+  if (!doc.body?.appendChild || !doc.createElement) return max;
+  const probe = doc.createElement("div");
+  probe.style.cssText = "position:absolute;left:-9999px;top:0;visibility:hidden;white-space:nowrap;width:auto;max-width:none;min-width:0;";
+  try {
+    doc.body.appendChild(probe);
+    for (const row of table.rows) {
+      const cell = row.cells[index];
+      if (!cell) continue;
+      // Live Preview may keep a second, hidden copy of the header.
+      const wrap = [...(cell.querySelectorAll?.(".table-cell-wrapper") || [])].find(el => el.style?.display !== "none");
+      const style = doc.defaultView?.getComputedStyle?.(cell);
+      probe.style.font = style?.font || "";
+      probe.style.padding = style?.padding || "";
+      probe.style.boxSizing = style ? "border-box" : "";
+      probe.textContent = cellSig(wrap || cell);
+      max = Math.max(max, probe.getBoundingClientRect().width);
     }
-    clone.textContent = cellSig(wrap || cell);
-    doc.body.appendChild(clone);
-    max = Math.max(max, clone.getBoundingClientRect().width);
-    clone.remove();
+  } finally {
+    probe.remove();
   }
   return clampCol(Math.min(max, fitCap(table)));
 }
@@ -359,7 +360,7 @@ module.exports = class Qi extends Plugin {
     return null;
   }
 
-  identify(table) {
+  identify(table, collectHeaders = false) {
     const view = this.viewFor(table);
     const file = view?.file;
     if (!file?.path) return null;
@@ -379,8 +380,18 @@ module.exports = class Qi extends Plugin {
     if (section) line = section.position.start.line;
     const sig = tableSig(table);
     const siblings = [...(view.containerEl.querySelectorAll?.("table") || [])].filter(tableVisible);
-    const nth = siblings.filter(item => tableSig(item) === sig).indexOf(table);
-    return { path: file.path, line: Number.isInteger(line) ? line : -1, sig, nth: Math.max(0, nth), cols: table.rows[0]?.cells.length || 0 };
+    // Only infer a header change when the view accounts for every cached table.
+    const visibleSigs = collectHeaders && section && siblings.length === sections.length ? new Set() : null;
+    const nth = siblings.filter(item => {
+      const header = tableSig(item);
+      visibleSigs?.add(header);
+      return header === sig;
+    }).indexOf(table);
+    return {
+      path: file.path, line: Number.isInteger(line) ? line : -1, sig,
+      nth: Math.max(0, nth), cols: table.rows[0]?.cells.length || 0,
+      visibleSigs: nth < 0 ? null : visibleSigs
+    };
   }
 
   watchViews() {
@@ -429,12 +440,15 @@ module.exports = class Qi extends Plugin {
   }
 
   remember(table, widths) {
-    const info = this.identify(table);
+    const info = this.identify(table, true);
     if (!info) return;
     const list = Array.isArray(this.tables[info.path]) ? this.tables[info.path].slice() : [];
     const entry = { line: info.line, sig: info.sig, nth: info.nth, widths: widths.map(clampCol) };
-    const index = list.findIndex(item => item.sig === info.sig && item.nth === info.nth);
-    const at = index >= 0 ? index : (info.line >= 0 ? list.findIndex(item => item.sig === info.sig && item.line === info.line) : -1);
+    const match = matchTable(list, info);
+    let at = match ? list.indexOf(match) : -1;
+    if (at < 0 && info.line >= 0 && info.visibleSigs) {
+      at = list.findIndex(item => item?.line === info.line && !info.visibleSigs.has(item.sig));
+    }
     if (at >= 0) list[at] = entry;
     else list.push(entry);
     this.tables[info.path] = list;
